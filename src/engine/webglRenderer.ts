@@ -81,7 +81,6 @@ void main() {
   if (c.a <= 0.002) discard;
   c.rgb /= c.a;
 
-  // Dynamic soft bangs cast shadow on porcelain forehead (warm muted lavender-taupe)
   if (u_mode == 3) {
     float sa = c.a * u_opacity;
     vec3 shadowCol = vec3(0.46, 0.38, 0.48);
@@ -89,7 +88,6 @@ void main() {
     return;
   }
 
-  // Living crimson-amber Phoenix Tail Flame ember shader!
   if (u_flameGlow > 0.001) {
     float wave = 0.5 + 0.5 * sin(v_uv.x * 16.0 - u_time * 5.2 + v_uv.y * 8.0);
     float flicker = 0.5 + 0.5 * sin(u_time * 9.4 + v_uv.x * 23.0);
@@ -99,7 +97,6 @@ void main() {
     c.rgb = min(vec3(1.0), c.rgb + ember * hotMask * boost);
   }
 
-  // Aristocratic metallic champagne-gold glint on filigree chains & golden avian scales
   if (u_goldGlint > 0.001) {
     float goldMask = smoothstep(0.42, 0.82, c.r) * smoothstep(0.28, 0.72, c.g) * (1.0 - smoothstep(0.55, 0.88, c.b));
     float sheenPos = fract(u_time * 0.24 + v_uv.x * 0.65 + v_uv.y * 0.45);
@@ -107,13 +104,11 @@ void main() {
     c.rgb = min(vec3(1.0), c.rgb + vec3(0.42, 0.34, 0.14) * goldMask * band * u_goldGlint);
   }
 
-  // Divine Golden Starry Eyes & Specular Highlight boost
   if (u_sparkleBoost > 0.001) {
     float pulse = 1.0 + 0.12 * sin(u_time * 4.4);
     c.rgb = min(vec3(1.0), c.rgb * (1.0 + u_sparkleBoost * 0.36 * pulse));
   }
 
-  // Subtle aristocratic porcelain cheek blush on face_base
   if (u_cheekBlush > 0.001) {
     vec2 leftCheek = vec2(0.24, 0.69);
     vec2 rightCheek = vec2(0.76, 0.69);
@@ -190,10 +185,12 @@ const DEFAULT_ANCHORS: RigAnchors = {
   headCenter: { x: 504, y: 265 },
   neckPivot: { x: 504, y: 325 },
   hipPivot: { x: 504, y: 770 },
-  shoulderR: { x: 386, y: 378 },
-  shoulderL: { x: 622, y: 378 },
-  wristR: { x: 196, y: 718 },
-  wristL: { x: 812, y: 718 },
+  shoulderR: { x: 412, y: 386 },
+  shoulderL: { x: 596, y: 386 },
+  elbowR: { x: 341, y: 563 },
+  elbowL: { x: 667, y: 563 },
+  wristR: { x: 184, y: 733 },
+  wristL: { x: 824, y: 733 },
   hipLegR: { x: 452, y: 765 },
   hipLegL: { x: 556, y: 765 },
   tailRoot: { x: 504, y: 765 },
@@ -203,15 +200,16 @@ const DEFAULT_ANCHORS: RigAnchors = {
 };
 
 /**
- * Flagship 78-Part White Phoenix WebGL2 Live2D Renderer
+ * Flagship 82-Part White Phoenix WebGL2 Live2D Renderer (v4 — Dance & 3-Joint Wing Edition)
  *
- * - Full-body hierarchical skeleton FK: Pelvis -> Spine -> Neck -> Head,
- *   Spine -> Shoulder -> WingUpper -> WingMid -> Wrist -> WingPrimaryInner/Outer,
- *   Pelvis -> Hip -> Leg (with 2-bone continuous knee/talon articulation!)
- * - Synchronized 3-stage physical feather breathing, overlapping & radial fanning
- *   across all 9 body feather clusters, 8 wing feather tiers, and 5 tail plume layers!
- * - Hardware stencil-masked 7-layer Golden-Lashed Eye Jelly & 4-layer lip-sync mouth
- * - Procedural live Phoenix Tail Flame & Metallic Gold Chain GLSL shaders
+ * Key v4 Guarantees:
+ * 1. Seamless Ball-and-Socket Shoulder Joint: zero double-shoulder outline, zero armpit cut line even at +100° stretch!
+ * 2. True 3-Joint Wing Hierarchy: Shoulder -> Independent Forearm (小臂) -> Wrist Primary Flight Fan!
+ * 3. Dynamic DrawOrder Sorting: folding forearms inward (抱胸 / 掩面) automatically elevates forearm + feathers cleanly
+ *    in front of bust, hair & face without clipping!
+ * 4. Zero-Pop `wing_mid`: roots strictly locked to Forearm wing bone, lower tips fan cleanly downward/outward!
+ * 5. Full-Body Dance Legs: ground-pinned deep crouch (蹲下), walk stride (走路), explosive jump (跳起),
+ *    and full 160° horizontal splits (一字马) with zero hip detachment!
  */
 export class Live2DWebGLRenderer {
   private gl: WebGL2RenderingContext;
@@ -273,7 +271,7 @@ export class Live2DWebGLRenderer {
   public async loadRig(manifest: RigManifest): Promise<void> {
     this.disposeParts();
     this.manifest = manifest;
-    this.anchors = manifest.anchors ?? DEFAULT_ANCHORS;
+    this.anchors = { ...DEFAULT_ANCHORS, ...(manifest.anchors ?? {}) };
 
     const sorted = [...manifest.parts].sort((a, b) => a.zIndex - b.zIndex);
     const images = await Promise.all(sorted.map((p) => loadImage(p.src)));
@@ -387,6 +385,36 @@ export class Live2DWebGLRenderer {
     }
   }
 
+  /**
+   * Live2D Cubism-style Dynamic DrawOrder!
+   * When a forearm folds inward across the chest or face (抱胸 / 手挡在面前 / 掩面),
+   * smoothly elevate that side's forearm + wing fan + elbow silk + wing chain IN FRONT of
+   * chest feathers, side hair & face (with R slightly above L so crossed arms layer cleanly!).
+   */
+  private getEffectiveZ(meta: Live2DPartMeta, p: ParamValues): number {
+    const id = meta.id;
+    const z = meta.zIndex;
+
+    const isWingFrontGroup =
+      id.startsWith('wing_forearm_') ||
+      id.startsWith('wing_mid_') ||
+      id.startsWith('wing_primary_') ||
+      id.startsWith('silk_front_') ||
+      id.startsWith('gold_chain_wing_');
+
+    if (isWingFrontGroup) {
+      const isLeft = id.endsWith('_L');
+      const forearmVal = isLeft ? p.ParamForearmL : p.ParamForearmR;
+      // Negative ParamForearm = folding forearm inward across chest / up in front of face!
+      if (forearmVal < -0.22) {
+        // Viewer-left (R) sits at +115, Viewer-right (L) sits at +95 so crossed arms never z-fight!
+        const sideBoost = isLeft ? 95 : 115;
+        return z + sideBoost;
+      }
+    }
+    return z;
+  }
+
   public render(params: ParamValues, options: RenderOptions): void {
     if (!this.manifest || this.parts.length === 0) return;
 
@@ -410,15 +438,19 @@ export class Live2DWebGLRenderer {
     gl.uniform1f(this.uAlphaCutoff, 0.16);
     gl.uniform1f(this.uTime, timeSec);
 
-    // 1. Deform all 78 part meshes through hierarchical Phoenix full-body FK + Feather Breathing Physics
+    // 1. Deform all 82 meshes through v4 3-Joint Wing + Full-Body Dance FK + Feather Physics
     for (const part of this.parts) {
       this.deformPart(part, params, timeSec);
       gl.bindBuffer(gl.ARRAY_BUFFER, part.vertexBuffer);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, part.deformedPositions);
     }
 
-    // 2. Render all 78 parts in anatomical zIndex order with stencil clipping & custom shaders
-    for (const part of this.parts) {
+    // 2. Dynamically Z-sort for authentic front-of-chest / front-of-face arm crossing!
+    const drawOrder = [...this.parts].sort(
+      (a, b) => this.getEffectiveZ(a.meta, params) - this.getEffectiveZ(b.meta, params)
+    );
+
+    for (const part of drawOrder) {
       if (!part.meta.visible) continue;
       const effOpacity = this.computeEffectiveOpacity(part.meta, params);
       if (effOpacity <= 0.004) continue;
@@ -436,7 +468,6 @@ export class Live2DWebGLRenderer {
             ? 0.65
             : 0;
 
-      // Soft bangs cast shadow on forehead clipped to face_base
       if (id === 'hair_bangs_center' || id === 'hair_bangs_R' || id === 'hair_bangs_L') {
         const faceMask = this.partsById.get('face_base');
         if (faceMask && faceMask.meta.visible) {
@@ -461,27 +492,26 @@ export class Live2DWebGLRenderer {
       this.drawPartMesh(part, effOpacity, flameGlow, goldGlint, cheekBlush, sparkleBoost, 0);
     }
 
-    // 3. Subtle Anime "透眉 & 透金睫" translucent pass over parted hair locks
-    const translucentIds = [
-      'brow_L',
-      'brow_R',
-      'eye_upper_lash_L',
-      'eye_upper_lash_R',
-      'eye_smile_L',
-      'eye_smile_R',
-    ];
-    for (const pid of translucentIds) {
-      const p = this.partsById.get(pid);
-      if (!p || !p.meta.visible) continue;
-      const eff = this.computeEffectiveOpacity(p.meta, params);
-      if (eff <= 0.02) continue;
-      const mult = pid.startsWith('brow_') ? 0.34 : 0.22;
-      this.drawPartMesh(p, eff * mult, 0, 0, 0, 0, 0);
+    // 3. Subtle Anime "透眉 & 透金睫" ONLY when forearms are not shielding the face
+    const faceShielded = params.ParamForearmL < -0.55 || params.ParamForearmR < -0.55;
+    if (!faceShielded) {
+      const translucentIds = [
+        'brow_L', 'brow_R',
+        'eye_upper_lash_L', 'eye_upper_lash_R',
+        'eye_smile_L', 'eye_smile_R',
+      ];
+      for (const pid of translucentIds) {
+        const p = this.partsById.get(pid);
+        if (!p || !p.meta.visible) continue;
+        const eff = this.computeEffectiveOpacity(p.meta, params);
+        if (eff <= 0.02) continue;
+        this.drawPartMesh(p, eff * (pid.startsWith('brow_') ? 0.34 : 0.22), 0, 0, 0, 0, 0);
+      }
     }
 
-    // 4. Optional golden wireframe overlay for rigging inspection
+    // 4. Optional golden wireframe overlay
     if (options.showMeshWireframe) {
-      for (const part of this.parts) {
+      for (const part of drawOrder) {
         if (!part.meta.visible) continue;
         if (this.computeEffectiveOpacity(part.meta, params) <= 0.02) continue;
         this.drawWireframe(part);
@@ -554,76 +584,45 @@ export class Live2DWebGLRenderer {
 
   private computeEffectiveOpacity(meta: Live2DPartMeta, p: ParamValues): number {
     const id = meta.id;
-    let alpha = meta.opacity;
+    const alpha = meta.opacity;
 
-    // Eye Smile crossfade (serene golden-lashed closed crescent vs open golden eye)
     const smileL = p.ParamEyeLSmile;
     const smileR = p.ParamEyeRSmile;
     const openL = p.ParamEyeLOpen;
     const openR = p.ParamEyeROpen;
     const closedSmileL = clamp(smileL * 0.92 + (1 - openL) * smileL * 0.65, 0, 1);
     const closedSmileR = clamp(smileR * 0.92 + (1 - openR) * smileR * 0.65, 0, 1);
-    const showSmileL = smoothstep(0.45, 0.85, closedSmileL) + (openL < 0.08 && smileL > 0.25 ? 1 : 0);
-    const showSmileR = smoothstep(0.45, 0.85, closedSmileR) + (openR < 0.08 && smileR > 0.25 ? 1 : 0);
-    const smileAlphaL = clamp(showSmileL, 0, 1);
-    const smileAlphaR = clamp(showSmileR, 0, 1);
+    const smileAlphaL = clamp(smoothstep(0.45, 0.85, closedSmileL) + (openL < 0.08 && smileL > 0.25 ? 1 : 0), 0, 1);
+    const smileAlphaR = clamp(smoothstep(0.45, 0.85, closedSmileR) + (openR < 0.08 && smileR > 0.25 ? 1 : 0), 0, 1);
 
     if (id === 'eye_smile_L') return alpha * smileAlphaL;
     if (id === 'eye_smile_R') return alpha * smileAlphaR;
 
     if (
-      id === 'eye_sclera_L' ||
-      id === 'eye_iris_L' ||
-      id === 'eye_highlight_L' ||
-      id === 'eye_upper_lash_L' ||
-      id === 'eye_lower_lash_L' ||
-      id === 'eye_crease_L'
+      id === 'eye_sclera_L' || id === 'eye_iris_L' || id === 'eye_highlight_L' ||
+      id === 'eye_upper_lash_L' || id === 'eye_lower_lash_L' || id === 'eye_crease_L'
     ) {
-      const openVis = id === 'eye_upper_lash_L' ? 1 : smoothstep(0.05, 0.2, openL);
-      return alpha * (1 - smileAlphaL) * openVis;
+      return alpha * (1 - smileAlphaL) * (id === 'eye_upper_lash_L' ? 1 : smoothstep(0.05, 0.2, openL));
     }
     if (
-      id === 'eye_sclera_R' ||
-      id === 'eye_iris_R' ||
-      id === 'eye_highlight_R' ||
-      id === 'eye_upper_lash_R' ||
-      id === 'eye_lower_lash_R' ||
-      id === 'eye_crease_R'
+      id === 'eye_sclera_R' || id === 'eye_iris_R' || id === 'eye_highlight_R' ||
+      id === 'eye_upper_lash_R' || id === 'eye_lower_lash_R' || id === 'eye_crease_R'
     ) {
-      const openVis = id === 'eye_upper_lash_R' ? 1 : smoothstep(0.05, 0.2, openR);
-      return alpha * (1 - smileAlphaR) * openVis;
+      return alpha * (1 - smileAlphaR) * (id === 'eye_upper_lash_R' ? 1 : smoothstep(0.05, 0.2, openR));
     }
+    if (id === 'eye_starry_L') return alpha * p.ParamEyeStarry * (1 - smileAlphaL) * smoothstep(0.18, 0.45, openL);
+    if (id === 'eye_starry_R') return alpha * p.ParamEyeStarry * (1 - smileAlphaR) * smoothstep(0.18, 0.45, openR);
+    if (id === 'cheek_blush') return alpha * clamp(p.ParamCheek, 0, 1);
 
-    if (id === 'eye_starry_L') {
-      return alpha * p.ParamEyeStarry * (1 - smileAlphaL) * smoothstep(0.18, 0.45, openL);
-    }
-    if (id === 'eye_starry_R') {
-      return alpha * p.ParamEyeStarry * (1 - smileAlphaR) * smoothstep(0.18, 0.45, openR);
-    }
-
-    if (id === 'cheek_blush') {
-      return alpha * clamp(p.ParamCheek, 0, 1);
-    }
-
-    // 3-Way Articulated Mouth Blending: Neutral Closed <-> Rounded Pout O <-> 4-Layer Open Speaking Mouth
     const mOpen = p.ParamMouthOpenY;
-    const poutWeight = clamp(
-      Math.max(p.ParamMouthPucker * 0.9, p.ParamMouthFunnel * 0.85) * (1 - smoothstep(0.55, 0.92, mOpen)),
-      0,
-      1
-    );
+    const poutWeight = clamp(Math.max(p.ParamMouthPucker * 0.9, p.ParamMouthFunnel * 0.85) * (1 - smoothstep(0.55, 0.92, mOpen)), 0, 1);
     const openWeight = smoothstep(0.1, 0.3, mOpen) * (1 - poutWeight * 0.72);
     const neutralWeight = clamp(1 - openWeight - poutWeight * 0.85, 0, 1);
 
     if (id === 'mouth_neutral') return alpha * neutralWeight;
     if (id === 'mouth_pout') return alpha * poutWeight;
-    if (id === 'mouth_cavity' || id === 'mouth_teeth' || id === 'mouth_tongue' || id === 'mouth_lips') {
-      return alpha * openWeight;
-    }
-
-    if (meta.shader === 'flame') {
-      return alpha * clamp(0.45 + p.ParamFlameGlow * 0.58, 0, 1);
-    }
+    if (id === 'mouth_cavity' || id === 'mouth_teeth' || id === 'mouth_tongue' || id === 'mouth_lips') return alpha * openWeight;
+    if (meta.shader === 'flame') return alpha * clamp(0.45 + p.ParamFlameGlow * 0.58, 0, 1);
 
     return alpha;
   }
@@ -637,7 +636,6 @@ export class Live2DWebGLRenderer {
     const count = base.length / 2;
     const anc = this.anchors;
 
-    // --- Shared Full-Body Skeleton Kinematics ---
     const ax = p.ParamAngleX / 30;
     const ay = p.ParamAngleY / 30;
     const az = p.ParamAngleZ;
@@ -647,9 +645,9 @@ export class Live2DWebGLRenderer {
     const bz = p.ParamBodyAngleZ;
 
     const hipX = p.ParamHipX;
-    const hipY = p.ParamHipY;
+    const hipY = p.ParamHipY; // negative = crouch/splits downward, positive = jump/hover upward!
     const breath = p.ParamBreath;
-    const breathC = (breath - 0.5) * 2; // -1..+1
+    const breathC = (breath - 0.5) * 2;
     const fluff = p.ParamFeatherFluff;
 
     const fb1 = p.ParamFeatherBreath1;
@@ -661,13 +659,15 @@ export class Live2DWebGLRenderer {
     const neckPx = anc.neckPivot.x;
     const neckPy = anc.neckPivot.y;
 
-    // Root pelvis displacement (hover lift + hip sway + gentle breathing levitation)
-    const rootDx = hipX * 36;
-    const rootDy = -hipY * 62 - breathC * 3.8;
+    // Ground-aware root pelvis drop / leap!
+    // Downward crouch/splits drop up to +265px; upward jump/hover lifts up to -115px!
+    const crouchDrop = hipY < 0 ? -hipY * 260 : 0;
+    const jumpLift = hipY > 0 ? hipY * 110 : 0;
+    const rootDx = hipX * 42;
+    const rootDy = crouchDrop - jumpLift - breathC * 3.8;
     const pelvisRad = bz * 0.42 * DEG2RAD;
     const torsoRad = bz * 0.74 * DEG2RAD;
 
-    // Helper: Transform a point attached to Pelvis
     const applyPelvis = (x: number, y: number): [number, number] => {
       let [nx, ny] = rotate2D(x, y, hipPx, hipPy, pelvisRad);
       nx += rootDx + bx * 6;
@@ -675,15 +675,11 @@ export class Live2DWebGLRenderer {
       return [nx, ny];
     };
 
-    // Helper: Transform a point attached to Spine/Torso (inherits Pelvis + ribcage breathing!)
     const applyTorso = (x: number, y: number): [number, number] => {
-      // Smooth ribcage breathing lift & width swell above hipPivot
       const ribFactor = smoothstep(hipPy + 20, anc.shoulderL.y - 20, y);
       let lx = x;
       let ly = y - ribFactor * (breathC * 4.5 + fb1 * 2.2 * fluff);
-      // Subtle ribcage lateral breathing expansion
       lx = hipPx + (lx - hipPx) * (1 + ribFactor * (breathC * 0.012 + fb1 * 0.01 * fluff));
-      // 2.5D torso yaw horizontal shift & slight foreshortening
       lx += bx * 14 * ribFactor;
       ly += by * 10 * ribFactor;
       let [nx, ny] = rotate2D(lx, ly, hipPx, hipPy, torsoRad);
@@ -692,7 +688,6 @@ export class Live2DWebGLRenderer {
       return [nx, ny];
     };
 
-    // Dynamic Neck & Shoulder Joint World Positions (for exact hierarchical child continuity!)
     const [neckWorldX, neckWorldY] = applyTorso(neckPx, neckPy);
     const neckDeltaX = neckWorldX - neckPx;
     const neckDeltaY = neckWorldY - neckPy;
@@ -701,18 +696,15 @@ export class Live2DWebGLRenderer {
     const headBaseDx = neckDeltaX + ax * 4.5;
     const headBaseDy = neckDeltaY - ay * 3.2;
 
-    // Helper: Transform a point attached to Head (2.5D spherical depth + yaw/pitch/roll)
     const applyHead = (x: number, y: number, depth = 1.0, yawScale = 1.0): [number, number] => {
       let lx = x;
       let ly = y;
       const hcx = anc.headCenter.x;
-      const hcy = anc.headCenter.y - 48; // face center ~ y=217
-      // Spherical 2.5D projection around face center
+      const hcy = anc.headCenter.y - 48;
       const rx = lx - hcx;
       const ry = ly - hcy;
       lx += ax * 16.5 * depth * yawScale - Math.abs(ax) * rx * 0.055;
       ly += -ay * 14.0 * depth + ax * ry * 0.02;
-      // Subtle cheek puff on lower cheeks
       if (id === 'face_base' && p.ParamCheekPuff > 0.01) {
         const dyC = (ly - 234) / 28;
         const puffW = Math.exp(-dyC * dyC * 1.8) * p.ParamCheekPuff;
@@ -724,76 +716,62 @@ export class Live2DWebGLRenderer {
       return [nx, ny];
     };
 
-    // Precompute Wing Shoulder & Wrist transforms for BOTH sides so all 4 wing tiers + silk + wing chains lock seamlessly!
-    const wingSideTransform = (side: number, x: number, y: number, tier: number, u: number, v: number): [number, number] => {
-      const sh = side < 0 ? anc.shoulderR : anc.shoulderL;
-      const wr = side < 0 ? anc.wristR : anc.wristL;
+    // === TRUE 3-JOINT ARTICULATED WING KINEMATICS (Shoulder -> Independent Forearm 小臂 -> Wrist!) ===
+    const getWingAngles = (side: number) => {
       const spread = side < 0 ? p.ParamWingRSpread : p.ParamWingLSpread;
+      const forearm = side < 0 ? p.ParamForearmR : p.ParamForearmL;
       const flap = side < 0 ? p.ParamWingRFlap : p.ParamWingLFlap;
       const tipLag = side < 0 ? p.ParamWingTipR : p.ParamWingTipL;
+      // Positive angle always rotates UP & OUTWARD via (-side * deg * DEG2RAD)!
+      // Negative forearm flexes deeply INWARD (up to -128° for authentic 抱胸 / 掩面!);
+      // Positive forearm sweeps gracefully outward (+48° max — never hyper-extends elbow!).
+      const shLiftDeg = spread * 44.0 + fb1 * 3.2 * fluff + breathC * 1.3 - by * 3.0;
+      const forearmDeg = (forearm < 0 ? forearm * 84.0 : forearm * 48.0) + fb2 * 2.2 * fluff;
+      // Subtle anatomical shoulder protraction when folding forearms closely in front of chest/face
+      const adduct = smoothstep(-0.35, -1.45, forearm);
+      const addDx = -side * adduct * 14.0;
+      const addDy = -adduct * 10.0;
+      return { spread, forearm, flap, tipLag, shLiftDeg, forearmDeg, addDx, addDy };
+    };
 
-      // Positive liftDeg lifts & spreads wing UP and OUTWARD for both sides via (-side * liftDeg)!
-      const shLiftDeg =
-        spread * 32.0 +
-        fb1 * 3.6 * fluff +
-        breathC * 1.4 -
-        by * 3.5;
+    // Transform any point on Upper Arm (Joint 1: Shoulder only, with subtle chest-fold protraction at distal elbow)
+    const applyUpperArm = (side: number, x: number, y: number, extraDeg = 0): [number, number] => {
+      const sh = side < 0 ? anc.shoulderR : anc.shoulderL;
+      const { shLiftDeg, addDx, addDy } = getWingAngles(side);
+      const distW = smoothstep(18, 165, Math.hypot(x - sh.x, y - sh.y));
+      const [sx, sy] = rotate2D(x, y, sh.x, sh.y, -side * (shLiftDeg + extraDeg) * DEG2RAD);
+      return applyTorso(sx + addDx * distW, sy + addDy * distW);
+    };
 
-      // Tier 1: Upper covert wing arm + golden wing-wrist claw
-      let lx = x;
-      let ly = y;
+    // Transform any point on Forearm 小臂 (Joint 2: Elbow -> Joint 1: Shoulder -> Torso!)
+    const applyForearm = (side: number, x: number, y: number, extraForeDeg = 0): [number, number] => {
+      const sh = side < 0 ? anc.shoulderR : anc.shoulderL;
+      const el = side < 0 ? anc.elbowR : anc.elbowL;
+      const { shLiftDeg, forearmDeg, addDx, addDy } = getWingAngles(side);
+      const [ex, ey] = rotate2D(x, y, el.x, el.y, -side * (forearmDeg + extraForeDeg) * DEG2RAD);
+      const [sx, sy] = rotate2D(ex, ey, sh.x, sh.y, -side * shLiftDeg * DEG2RAD);
+      return applyTorso(sx + addDx, sy + addDy);
+    };
 
-      // Subtle feather barb ruffling & micro-expansion on breath!
-      if (tier === 1) {
-        const barbWave = Math.sin(u * 10 + v * 7 - timeSec * 2.1) * v * fb1 * 1.8 * fluff;
-        lx += side * (fb1 * 2.8 * fluff * v + barbWave);
-        ly -= fb1 * 2.4 * fluff * v;
-      }
+    // Gravity-damped elbow silk cuff transform (stays centered on transformed elbow without cardboard jutting!)
+    const applySilkFront = (side: number, x: number, y: number): [number, number] => {
+      const el = side < 0 ? anc.elbowR : anc.elbowL;
+      const { shLiftDeg, forearmDeg } = getWingAngles(side);
+      const [elWX, elWY] = applyUpperArm(side, el.x, el.y, 0);
+      const cuffDeg = clamp(shLiftDeg * 0.62 + forearmDeg * 0.14, -36, 54);
+      const [rx, ry] = rotate2D(elWX + (x - el.x), elWY + (y - el.y), elWX, elWY, -side * cuffDeg * DEG2RAD);
+      return [rx, ry];
+    };
 
-      // Tier 2: Mid secondary flight feather fan — glides smoothly out from underneath Tier 1 coverts!
-      if (tier === 2) {
-        const midFanDeg = spread * 7.5 + flap * 9.5 + fb2 * 6.2 * fluff + tipLag * 4.2;
-        const midPivotX = side < 0 ? 290 : 718;
-        const midPivotY = 575;
-        // Radial fanning across individual secondary blades (outer u blades fan wider than inner!)
-        const outerU = side < 0 ? 1 - u : u;
-        const bladeDeg = midFanDeg * (0.55 + 0.72 * outerU);
-        [lx, ly] = rotate2D(lx, ly, midPivotX, midPivotY, -side * bladeDeg * DEG2RAD);
-        // Subtle breath sliding expansion downward/outward so overlapping feather rows visibly separate & tuck back!
-        const slide = fb2 * 6.8 * fluff * v;
-        lx += side * slide * (0.4 + 0.6 * outerU);
-        ly += slide * 0.25 + Math.sin(u * 14 - timeSec * 2.6) * v * v * (1.2 + Math.abs(fb2) * 2.4);
-      }
-
-      // Tier 3 & Tier 4: Primary Crimson-Tipped Flight Feathers — TRUE JOINT 2 WRIST ROTATION + DIFFERENTIAL FANNING!
-      if (tier === 3 || tier === 4) {
-        const isOuter = tier === 4;
-        const outerU = side < 0 ? 1 - u : u;
-        // Tier 4 (outermost crimson tips) fans WIDER and lags behind Tier 3 for authentic bird-wing aerodynamics!
-        const wristBaseDeg = isOuter
-          ? spread * 18.0 + flap * 24.0 + fb3 * 9.8 * fluff + tipLag * 10.5
-          : spread * 11.5 + flap * 16.5 + (fb2 * 4.6 + fb3 * 4.2) * fluff + tipLag * 6.8;
-        // Per-blade fan: outermost flight feather blades spread wider like splayed bird fingers!
-        const bladeFanDeg = wristBaseDeg * (0.62 + 0.65 * outerU);
-        [lx, ly] = rotate2D(lx, ly, wr.x, wr.y, -side * bladeFanDeg * DEG2RAD);
-
-        // Aero tip camber flex + per-feather airflow flutter!
-        const tipFlex = v * v;
-        const aeroWave =
-          Math.sin(timeSec * 2.9 + u * 12.0 + (isOuter ? 0.9 : 0.0)) *
-          tipFlex *
-          (1.8 + Math.abs(fb3) * 3.4 * fluff + Math.abs(tipLag) * 3.2);
-        lx += side * (tipFlex * (fb3 * (isOuter ? 9.5 : 5.5) * fluff + spread * 8.0) + aeroWave);
-        ly -= tipFlex * (fb3 * (isOuter ? 5.2 : 3.0) * fluff + flap * 12.0);
-      }
-
-      // Rotate around Joint 1 (Shoulder) and then inherit exact Spine/Torso transform!
-      const [sx, sy] = rotate2D(lx, ly, sh.x, sh.y, -side * shLiftDeg * DEG2RAD);
-      return applyTorso(sx, sy);
+    // Transform any point on Primary Wing Fan (Joint 3: Wrist -> Joint 2: Elbow -> Joint 1: Shoulder!)
+    const applyPrimary = (side: number, x: number, y: number, wristDeg: number): [number, number] => {
+      const wr = side < 0 ? anc.wristR : anc.wristL;
+      const [wx, wy] = rotate2D(x, y, wr.x, wr.y, -side * wristDeg * DEG2RAD);
+      return applyForearm(side, wx, wy, 0);
     };
 
     // =========================================================================
-    // PER-PART DEFORMATION DISPATCH (ALL 78 PARTS!)
+    // PER-PART DEFORMATION DISPATCH (ALL 82 PARTS!)
     // =========================================================================
 
     // 1. INNER PORCELAIN TORSO & NECK
@@ -802,7 +780,6 @@ export class Live2DWebGLRenderer {
         const x0 = base[i * 2];
         const y0 = base[i * 2 + 1];
         const v = uvs[i * 2 + 1];
-        // Upper neck subtly follows head pitch/yaw while lower torso follows spine!
         const neckBlend = smoothstep(0.28, 0.0, v);
         let lx = x0 + ax * 4.2 * neckBlend;
         let ly = y0 - ay * 2.4 * neckBlend;
@@ -816,17 +793,28 @@ export class Live2DWebGLRenderer {
       return;
     }
 
-    // 2. INDEPENDENT ARTICULATED LEGS & GOLDEN AVIAN TALONS (2-BONE KNEE BEND!)
+    // 2. ARTICULATED LEGS & GOLDEN TALONS (WALK / GROUND-PINNED CROUCH / JUMP / FULL 160° SPLITS 一字马!)
     if (id === 'leg_L' || id === 'leg_R') {
       const side = meta.side ?? (id === 'leg_L' ? 1 : -1);
       const hipJ = side < 0 ? anc.hipLegR : anc.hipLegL;
       const kneeY = meta.kneeY ?? 1152;
+      const ankleY = meta.ankleY ?? 1615;
       const legSwing = side < 0 ? p.ParamLegR : p.ParamLegL;
       const kneeBend = side < 0 ? p.ParamKneeR : p.ParamKneeL;
-      // When hovering, gently angle thighs & point talons gracefully!
+
       const hoverFactor = smoothstep(0.08, 0.85, hipY);
-      const hipRotDeg = -side * (legSwing * 14.0 + hoverFactor * 3.5) - bz * 0.28;
-      const effKnee = clamp(kneeBend + hoverFactor * 0.16, 0, 1.15);
+      const crouchFactor = clamp(-hipY, 0, 1);
+      const splitFactor = smoothstep(0.65, 1.45, Math.max(p.ParamLegL, p.ParamLegR));
+      const effKnee = clamp(kneeBend + hoverFactor * 0.14, 0, 1.15);
+      const squatCompress = crouchFactor * effKnee * (1 - splitFactor);
+
+      // Hip angle: crisp outward diamond thigh during deep squat + full 80° horizontal splits (一字马!)
+      // Remember: (-side * +deg) swings viewer-left (side=-1) outward left (+rad) and viewer-right (side=+1) outward right (-rad)!
+      const hipOutDeg = legSwing * 52.0 + squatCompress * 34.0 + hoverFactor * 3.0;
+      const hipRotRad = (-side * hipOutDeg - bz * 0.28) * DEG2RAD;
+      const thighScale = 1 - squatCompress * 0.30;
+      const shinScale = 1 - squatCompress * 0.14;
+      const kneePivotY = hipJ.y + (kneeY - hipJ.y) * thighScale;
 
       for (let i = 0; i < count; i++) {
         const x0 = base[i * 2];
@@ -834,20 +822,35 @@ export class Live2DWebGLRenderer {
         let lx = x0;
         let ly = y0;
 
-      // Smooth 2-bone knee articulation below kneeY (golden avian shins & talons!)
-        if (ly > kneeY - 60 && effKnee > 0.001) {
+        // Ground-pinned deep squat foreshortening: thigh angles outward, shin counter-rotates cleanly back vertical so talons stay planted!
+        if (squatCompress > 0.005) {
+          const shinT = smoothstep(kneeY - 38, kneeY + 42, y0);
+          if (y0 <= kneeY) {
+            ly = hipJ.y + (y0 - hipJ.y) * thighScale;
+          } else {
+            ly = kneePivotY + (y0 - kneeY) * shinScale;
+          }
+          // Counter-rotate shin strictly around the exact knee joint so golden shins drop vertically to floor-pinned talons!
+          const shinCounterDeg = side * (hipOutDeg * 1.03) * shinT;
+          [lx, ly] = rotate2D(lx, ly, hipJ.x, kneePivotY, shinCounterDeg * DEG2RAD);
+        } else if (effKnee > 0.005 && splitFactor < 0.5) {
+          // Walking / jumping / hovering non-colliding knee tuck & pointe talon!
           const kBlend = smoothstep(kneeY - 55, kneeY + 85, ly);
-          // Graceful non-colliding avian hover bend: gentle outward poise + upward tuck + pointe talons!
-          const shinAngle = -side * effKnee * 8.5 * kBlend * DEG2RAD;
+          const shinAngle = -side * effKnee * 10.5 * kBlend * DEG2RAD;
           [lx, ly] = rotate2D(lx, ly, hipJ.x, kneeY, shinAngle);
-          ly -= effKnee * 34.0 * kBlend;
+          ly -= effKnee * 42.0 * kBlend;
           lx += side * effKnee * 14.0 * kBlend;
-          const talonT = smoothstep(1540, 1740, y0);
-          ly += hoverFactor * talonT * 10.0;
+          const talonT = smoothstep(ankleY - 40, 1740, y0);
+          ly += (hoverFactor + effKnee * 0.4) * talonT * 10.0;
         }
 
-        // Rotate whole leg from rounded hip socket (positive swing opens leg gracefully outward!)
-        const [hx, hy] = rotate2D(lx, ly, hipJ.x, hipJ.y, hipRotDeg * DEG2RAD);
+        // Rotate full leg cleanly from borderless rounded hip ball-joint socket
+        let [hx, hy] = rotate2D(lx, ly, hipJ.x, hipJ.y, hipRotRad);
+        // Snugly tuck rounded hip cap behind feather_pelvis_center during full horizontal splits (一字马!)
+        if (splitFactor > 0.01) {
+          hx -= side * splitFactor * 8.0;
+          hy -= splitFactor * 12.0;
+        }
         const [px, py] = applyPelvis(hx, hy);
         out[i * 2] = px;
         out[i * 2 + 1] = py;
@@ -855,12 +858,106 @@ export class Live2DWebGLRenderer {
       return;
     }
 
-    // 3. 4-TIER OVERLAPPING ARTICULATED BIRD WINGS (8 INDEPENDENT LAYERS!)
-    if (meta.wingTier !== undefined) {
-      const side = meta.side ?? (id.endsWith('_L') ? 1 : -1);
-      const tier = meta.wingTier;
+    // 3A. AXILLARY UNDER-WING COVERTS (Z19-20 — STRICTLY BEHIND TORSO! Glued seamlessly to underside of Upper Arm!)
+    if (id === 'wing_axilla_R' || id === 'wing_axilla_L') {
+      const side = meta.side ?? (id === 'wing_axilla_L' ? 1 : -1);
+      const { shLiftDeg } = getWingAngles(side);
+      // Track 96% of shoulder lift so under-wing tertials NEVER detach or dangle below raised arms at any angle up to +95°!
+      const highLift = smoothstep(25, 85, shLiftDeg);
+      const sh = side < 0 ? anc.shoulderR : anc.shoulderL;
       for (let i = 0; i < count; i++) {
-        const [wx, wy] = wingSideTransform(side, base[i * 2], base[i * 2 + 1], tier, uvs[i * 2], uvs[i * 2 + 1]);
+        const x0 = base[i * 2];
+        const y0 = base[i * 2 + 1];
+        const v = uvs[i * 2 + 1];
+        // Slightly tuck tips closer to humerus during high overhead stretch so silhouette stays sleek & cohesive
+        const lx = x0 + side * highLift * v * 16.0;
+        const ly = sh.y + (y0 - sh.y) * (1 - highLift * 0.14 * v);
+        const axDelta = -shLiftDeg * (0.04 + 0.05 * v);
+        const [wx, wy] = applyUpperArm(side, lx, ly, axDelta);
+        out[i * 2] = wx;
+        out[i * 2 + 1] = wy;
+      }
+      return;
+    }
+
+    // 3B. SEAMLESS BALL-JOINT UPPER ARM (`上臂` — Shoulder -> Elbow only!)
+    if (id === 'wing_arm_upper_R' || id === 'wing_arm_upper_L') {
+      const side = meta.side ?? (id === 'wing_arm_upper_L' ? 1 : -1);
+      for (let i = 0; i < count; i++) {
+        const [wx, wy] = applyUpperArm(side, base[i * 2], base[i * 2 + 1], 0);
+        out[i * 2] = wx;
+        out[i * 2 + 1] = wy;
+      }
+      return;
+    }
+
+    // 3C. INDEPENDENT ARTICULATED FOREARM (`小臂覆羽与金腕爪` — Elbow -> Wrist!)
+    if (id === 'wing_forearm_R' || id === 'wing_forearm_L') {
+      const side = meta.side ?? (id === 'wing_forearm_L' ? 1 : -1);
+      for (let i = 0; i < count; i++) {
+        const x0 = base[i * 2];
+        const y0 = base[i * 2 + 1];
+        const u = uvs[i * 2];
+        const v = uvs[i * 2 + 1];
+        // Subtle living covert feather barb breathe along lower covert tips (never distorting elbow seam v<0.2!)
+        const tipMask = smoothstep(0.22, 0.85, v);
+        const barbWave = Math.sin(u * 10 + v * 7 - timeSec * 2.2) * tipMask * fb1 * 1.6 * fluff;
+        const lx = x0 + side * (fb1 * 2.4 * fluff * tipMask + barbWave);
+        const ly = y0 + fb1 * 1.5 * fluff * tipMask;
+        const [wx, wy] = applyForearm(side, lx, ly, 0);
+        out[i * 2] = wx;
+        out[i * 2 + 1] = wy;
+      }
+      return;
+    }
+
+    // 3D. MID SECONDARY WING FAN (ZERO-POP: Top strictly locked behind Forearm, ONLY lower tips fan downward/outward!)
+    if (id === 'wing_mid_R' || id === 'wing_mid_L') {
+      const side = meta.side ?? (id === 'wing_mid_L' ? 1 : -1);
+      const { spread, flap, tipLag } = getWingAngles(side);
+      for (let i = 0; i < count; i++) {
+        const x0 = base[i * 2];
+        const y0 = base[i * 2 + 1];
+        const u = uvs[i * 2];
+        const v = uvs[i * 2 + 1];
+        const outerU = side < 0 ? 1 - u : u;
+        // CRITICAL ZERO-POP RULE: Top root (v < 0.25) moves 100% locked to wing_forearm!
+        // Only lower feather tips (v > 0.25) glide gracefully DOWNWARD & OUTWARD — NEVER upward above the wing bone!
+        const tipWeight = smoothstep(0.22, 1.0, v);
+        const fanSlide = (Math.max(0, fb2) * 8.5 * fluff + Math.max(0, spread) * 5.0 + Math.abs(flap) * 4.5) * tipWeight;
+        const flutter = Math.sin(u * 13 - timeSec * 2.6 + side) * tipWeight * tipWeight * (1.2 + Math.abs(fb2) * 2.4);
+        const lx = x0 + side * (fanSlide * (0.45 + 0.55 * outerU) + tipLag * 4.5 * tipWeight + flutter);
+        const ly = y0 + fanSlide * 0.42 + tipWeight * Math.max(0, -flap) * 6.5;
+        const [wx, wy] = applyForearm(side, lx, ly, 0);
+        out[i * 2] = wx;
+        out[i * 2 + 1] = wy;
+      }
+      return;
+    }
+
+    // 3E. TIER 3 & 4 PRIMARY CRIMSON FLIGHT FEATHERS (True 3-Joint Wrist -> Forearm -> Shoulder FK!)
+    if (meta.wingTier === 3 || meta.wingTier === 4) {
+      const side = meta.side ?? (id.endsWith('_L') ? 1 : -1);
+      const isOuter = meta.wingTier === 4;
+      const { spread, flap, tipLag } = getWingAngles(side);
+      for (let i = 0; i < count; i++) {
+        const x0 = base[i * 2];
+        const y0 = base[i * 2 + 1];
+        const u = uvs[i * 2];
+        const v = uvs[i * 2 + 1];
+        const outerU = side < 0 ? 1 - u : u;
+        const baseWristDeg = isOuter
+          ? spread * 12.0 + flap * 22.0 + fb3 * 8.5 * fluff + tipLag * 9.5
+          : spread * 7.5 + flap * 14.5 + (fb2 * 4.0 + fb3 * 3.8) * fluff + tipLag * 6.0;
+        const bladeDeg = baseWristDeg * (0.65 + 0.55 * outerU);
+        const tipFlex = v * v;
+        const aeroWave =
+          Math.sin(timeSec * 2.9 + u * 12.0 + (isOuter ? 0.9 : 0.0)) *
+          tipFlex *
+          (1.6 + Math.abs(fb3) * 3.2 * fluff + Math.abs(tipLag) * 3.0);
+        const lx = x0 + side * (tipFlex * fb3 * (isOuter ? 8.5 : 4.8) * fluff + aeroWave);
+        const ly = y0 - tipFlex * (fb3 * (isOuter ? 4.2 : 2.4) * fluff);
+        const [wx, wy] = applyPrimary(side, lx, ly, bladeDeg);
         out[i * 2] = wx;
         out[i * 2 + 1] = wy;
       }
@@ -883,26 +980,19 @@ export class Live2DWebGLRenderer {
         let ly = y0;
 
         if (id === 'feather_bust_R' || id === 'feather_bust_L') {
-          // Bust feathers: lift & flare gently with inhale (Stage 1 wave!) + subtle per-feather tip ruffle!
           const flareDeg = -side * (fb1 * 4.4 * fluff + breathC * 1.6);
           const scaleBreath = 1 + fb1 * 0.032 * fluff;
           lx = pvX + (lx - pvX) * scaleBreath;
           ly = pvY + (ly - pvY) * scaleBreath - fb1 * 3.4 * fluff;
           [lx, ly] = rotate2D(lx, ly, pvX, pvY, flareDeg * DEG2RAD);
-          // Delicate feather edge flutter along inner scalloped tips
-          const tipFlutter = Math.sin(v * 11 - timeSec * 2.4 + side) * (1 - Math.abs(u - 0.5) * 1.4) * fb1 * 1.5 * fluff;
-          lx += side * tipFlutter;
-          // 2.5D chest parallax
-          lx += bx * 7.5;
+          lx += side * Math.sin(v * 11 - timeSec * 2.4 + side) * (1 - Math.abs(u - 0.5) * 1.4) * fb1 * 1.5 * fluff + bx * 7.5;
           const [tx, ty] = applyTorso(lx, ly);
           out[i * 2] = tx;
           out[i * 2 + 1] = ty;
         } else if (id === 'feather_flank_R' || id === 'feather_flank_L') {
-          // Waist-flank feathers: Stage-2 phase-lagged breathing wave rippling down from bust to hips!
           const wave = fb1 * (1 - v) + fb2 * v;
-          lx += side * wave * 4.6 * fluff * (0.35 + 0.65 * Math.sin(v * Math.PI));
+          lx += side * wave * 4.6 * fluff * (0.35 + 0.65 * Math.sin(v * Math.PI)) + bx * 5.0 * (1 - v * 0.5);
           ly -= wave * 2.8 * fluff * (1 - v * 0.6);
-          lx += bx * 5.0 * (1 - v * 0.5);
           const [tx, ty] = applyTorso(lx, ly);
           out[i * 2] = tx;
           out[i * 2 + 1] = ty;
@@ -914,16 +1004,15 @@ export class Live2DWebGLRenderer {
           out[i * 2] = px;
           out[i * 2 + 1] = py;
         } else {
-          // 2-LAYER OVERLAPPING OUTER HIP FEATHER PLUMES (inner vs outer blades!)
-          // Outer layer (fTier===2) fans WIDER and lags behind inner layer (fTier===1) on every breath & leg swing!
+          // Hip tufts smoothly open outward when doing wide leg strides or splits (一字马)!
           const legS = side < 0 ? p.ParamLegR : p.ParamLegL;
           const isOuter = fTier >= 2;
           const breathWave = isOuter ? fb3 : fb2;
+          const legOpenDeg = Math.max(0, legS) * (isOuter ? 28.0 : 18.0);
           const fanAngleDeg =
-            -side * (breathWave * (isOuter ? 8.2 : 4.2) * fluff + Math.max(0, legS) * (isOuter ? 9.5 : 5.5)) +
-            p.ParamTailSway * (isOuter ? 4.8 : 2.5);
+            -side * (breathWave * (isOuter ? 8.2 : 4.2) * fluff + legOpenDeg) +
+            p.ParamTailSway * (isOuter ? 4.5 : 2.4);
           [lx, ly] = rotate2D(lx, ly, pvX, pvY, fanAngleDeg * DEG2RAD);
-          // Per-blade tip curl & gentle aerodynamic separation
           const tipFlex = v * v;
           const flutter = Math.sin(timeSec * 2.8 + u * 10 + (isOuter ? 1.1 : 0)) * tipFlex * (1.1 + Math.abs(breathWave) * 2.6 * fluff);
           lx += side * (tipFlex * breathWave * (isOuter ? 6.5 : 3.2) * fluff + flutter);
@@ -944,7 +1033,6 @@ export class Live2DWebGLRenderer {
       const rootX = anc.tailRoot.x;
       const rootY = anc.tailRoot.y;
 
-      // Differential radial tail plume fan: seamless overlapping 5-layer peacock/phoenix fan even at max spread!
       const spreadMul = side === 0 ? 0 : tier >= 3 ? 1.44 : 1.14;
       const breathTail = tier >= 3 ? fb3 : tier === 2 ? fb2 : fb1;
       const fanDeg = -side * (p.ParamTailSpread * 8.2 * spreadMul + breathTail * 4.8 * spreadMul * fluff);
@@ -958,107 +1046,110 @@ export class Live2DWebGLRenderer {
         const distNorm = clamp((y0 - rootY) / 860, 0, 1.15);
 
         let [lx, ly] = rotate2D(x0, y0, rootX, rootY, fanDeg * DEG2RAD);
-
-        // Multi-stage Bezier tail cascade sway
-        const swayPx = evalBezierPath1D(distNorm, 0, sway * 16, sway * 48, sway * 82);
-        lx += swayPx;
-
-        // Per-feather breathing shimmer & expansion
+        lx += evalBezierPath1D(distNorm, 0, sway * 16, sway * 48, sway * 82);
         lx += side * distNorm * distNorm * breathTail * (tier >= 3 ? 16 : 8) * fluff;
         ly -= distNorm * breathTail * 6.5 * fluff;
 
-        // Living Phoenix fire wave on tail_flame_* layers!
         if (isFlame) {
           const glowAmp = 0.6 + p.ParamFlameGlow * 0.85;
-          const fWaveX =
-            Math.sin(timeSec * 5.4 + u * 11.0 + side * 1.2) * 5.5 * glowAmp +
-            Math.sin(timeSec * 9.1 + u * 19.0) * 2.2 * glowAmp;
-          const fWaveY =
-            Math.cos(timeSec * 6.2 + u * 9.0) * 4.8 * glowAmp -
-            (1 - v) * 3.5 * glowAmp;
-          lx += fWaveX * (0.4 + 0.6 * (1 - v));
-          ly += fWaveY;
+          lx += (Math.sin(timeSec * 5.4 + u * 11.0 + side * 1.2) * 5.5 + Math.sin(timeSec * 9.1 + u * 19.0) * 2.2) * glowAmp * (0.4 + 0.6 * (1 - v));
+          ly += (Math.cos(timeSec * 6.2 + u * 9.0) * 4.8 - (1 - v) * 3.5) * glowAmp;
         }
 
         const [px, py] = applyPelvis(lx, ly);
-        out[i * 2] = px;
-        out[i * 2 + 1] = py;
-      }
-      return;
-    }
-
-    // 6. TRANSLUCENT CHAMPAGNE SILK LOOPS & HANGING RIBBON TAILS
-    if (id.startsWith('silk_')) {
-      const side = meta.side ?? (id.endsWith('_L') ? 1 : -1);
-      const isBack = id.startsWith('silk_back_');
-      const sway = p.ParamSilkSway;
-
-      for (let i = 0; i < count; i++) {
-        const x0 = base[i * 2];
-        const y0 = base[i * 2 + 1];
-        const v = uvs[i * 2 + 1];
-        // Upper attachment follows wing elbow (Tier 1), lower ribbon tails cascade freely with silk Bezier wave!
-        const [wx, wy] = wingSideTransform(side, x0, y0, 1, uvs[i * 2], v);
-        if (isBack) {
-          // Blend from elbow-anchored top (v=0) to gravity/wind-draped lower silk tail (v=1)!
-          const [tx, ty] = applyPelvis(x0, y0);
-          const armFollow = smoothstep(0.62, 0.0, v);
-          let nx = tx + (wx - tx) * armFollow;
-          let ny = ty + (wy - ty) * armFollow;
-          const billow =
-            evalBezierPath1D(v, 0, sway * 14, sway * 38, sway * 66) +
-            Math.sin(timeSec * 2.4 + v * 5.5 + side) * v * 7.5;
-          nx += billow + side * fb2 * 5.5 * fluff * v;
-          ny -= Math.abs(sway) * v * 6.0;
-          out[i * 2] = nx;
-          out[i * 2 + 1] = ny;
+        // Prevent tail plumes from pushing below the floor during deep crouch/splits (graceful floor drape!)
+        const floorY = 1765;
+        if (py > floorY) {
+          const over = py - floorY;
+          out[i * 2] = px + side * over * 0.65;
+          out[i * 2 + 1] = floorY + Math.min(18, over * 0.14);
         } else {
-          // Front silk elbow loops follow wing Tier 1 with soft fabric breath billow
-          const billow = Math.sin(timeSec * 2.2 + v * 4 + side) * 2.2 + sway * 5.5 * v;
-          out[i * 2] = wx + billow;
-          out[i * 2 + 1] = wy - fb1 * 2.4 * fluff;
-        }
-      }
-      return;
-    }
-
-    // 7. 4 METALLIC GOLD FILIGREE CHAINS (CATENARY SAG + CRISP PENDULUM SWING!)
-    if (id.startsWith('gold_chain_')) {
-      const side = meta.side ?? (id.endsWith('_L') ? 1 : -1);
-      const isWingChain = id.startsWith('gold_chain_wing_');
-      const cSway = p.ParamChainSway;
-
-      for (let i = 0; i < count; i++) {
-        const x0 = base[i * 2];
-        const y0 = base[i * 2 + 1];
-        const u = uvs[i * 2];
-        const v = uvs[i * 2 + 1];
-        if (isWingChain) {
-          // Wing catenary chain spans between upper torso/shoulder and outer wing wrist!
-          const outerT = side < 0 ? 1 - u : u;
-          const [tx, ty] = applyTorso(x0, y0);
-          const [wx, wy] = wingSideTransform(side, x0, y0, 1, u, v);
-          let nx = tx + (wx - tx) * smoothstep(0.05, 0.85, outerT);
-          let ny = ty + (wy - ty) * smoothstep(0.05, 0.85, outerT);
-          // Catenary middle sag reacts to wing velocity & chain sway
-          const sag = Math.sin(outerT * Math.PI);
-          nx += cSway * 16.0 * sag;
-          ny += Math.abs(cSway) * 5.5 * sag;
-          out[i * 2] = nx;
-          out[i * 2 + 1] = ny;
-        } else {
-          // Vertical hip-to-leg metallic gold chains swing smoothly like fine jewelry pendulums!
-          const [px, py] = applyPelvis(x0, y0);
-          const swingX = evalBezierPath1D(v, 0, cSway * 10, cSway * 26, cSway * 42);
-          const legS = side < 0 ? p.ParamLegR : p.ParamLegL;
-          out[i * 2] = px + swingX - side * legS * 14 * v;
+          out[i * 2] = px;
           out[i * 2 + 1] = py;
         }
       }
       return;
     }
 
-    // 8. TWIN INDEPENDENT WHITE EYELET-LACE HAIR RIBBONS (STRICTLY VIEWER'S LEFT!)
+    // 6. ELBOW-LOCKED CHAMPAGNE SILK LOOPS & GRAVITY-DRAPED BACK SILK RIBBONS
+    if (id.startsWith('silk_')) {
+      const side = meta.side ?? (id.endsWith('_L') ? 1 : -1);
+      const isBack = id.startsWith('silk_back_');
+      const sway = p.ParamSilkSway;
+
+      if (isBack) {
+        // Lock top rim (v=0) pixel-accurately to the EXACT silk_front exit point, and drape straight down by real gravity!
+        const el = side < 0 ? anc.elbowR : anc.elbowL;
+        const [exitWX, exitWY] = applySilkFront(side, el.x, 585);
+        const silkDx = exitWX - el.x;
+        const silkDy = exitWY - 585;
+        for (let i = 0; i < count; i++) {
+          const x0 = base[i * 2];
+          const y0 = base[i * 2 + 1];
+          const v = uvs[i * 2 + 1];
+          let nx = x0 + silkDx * (1 - 0.08 * v);
+          let ny = y0 + silkDy;
+          nx += evalBezierPath1D(v, 0, sway * 14, sway * 38, sway * 66) + Math.sin(timeSec * 2.4 + v * 5.5 + side) * v * 7.2;
+          ny -= Math.abs(sway) * v * 5.5;
+          out[i * 2] = nx;
+          out[i * 2 + 1] = Math.min(1760, ny);
+        }
+      } else {
+        // Gravity-damped silk elbow loop stays centered on the elbow at every angle (spread / overhead / hug!)
+        for (let i = 0; i < count; i++) {
+          const v = uvs[i * 2 + 1];
+          const [wx, wy] = applySilkFront(side, base[i * 2], base[i * 2 + 1]);
+          out[i * 2] = wx + Math.sin(timeSec * 2.2 + v * 4 + side) * 2.0 + sway * 4.5 * v;
+          out[i * 2 + 1] = wy - fb1 * 2.0 * fluff;
+        }
+      }
+      return;
+    }
+
+    // 7. 4 METALLIC GOLD FILIGREE CHAINS (2-POINT ANCHORED GRAVITY CATENARY!)
+    if (id.startsWith('gold_chain_')) {
+      const side = meta.side ?? (id.endsWith('_L') ? 1 : -1);
+      const isWingChain = id.startsWith('gold_chain_wing_');
+      const cSway = p.ParamChainSway;
+
+      if (isWingChain) {
+        const { shLiftDeg, forearm } = getWingAngles(side);
+        for (let i = 0; i < count; i++) {
+          const x0 = base[i * 2];
+          const y0 = base[i * 2 + 1];
+          const u = uvs[i * 2];
+          const outerT = side < 0 ? 1 - u : u;
+          // Exact 2-point interpolation: bust clasp (t=0) -> transformed Forearm/Wrist clasp (t=1)!
+          const [tx, ty] = applyTorso(x0, y0);
+          const [fx, fy] = applyForearm(side, x0, y0, 0);
+          const blend = smoothstep(0.04, 0.94, outerT);
+          let nx = tx + (fx - tx) * blend;
+          let ny = ty + (fy - ty) * blend;
+          const sag = Math.sin(outerT * Math.PI);
+          // Genuine downward gravity catenary sag whenever arms lift high (keeps chain gracefully BELOW raised arms!)
+          const liftGravitySag = Math.max(0, shLiftDeg) * 1.25;
+          const foldSlack = Math.max(0, -forearm) * 8.0;
+          nx += cSway * 14.0 * sag;
+          ny += Math.abs(cSway) * 5.0 * sag + (liftGravitySag + foldSlack) * sag;
+          out[i * 2] = nx;
+          out[i * 2 + 1] = ny;
+        }
+      } else {
+        const legS = side < 0 ? p.ParamLegR : p.ParamLegL;
+        for (let i = 0; i < count; i++) {
+          const v = uvs[i * 2 + 1];
+          const [px, py] = applyPelvis(base[i * 2], base[i * 2 + 1]);
+          const swingX = evalBezierPath1D(v, 0, cSway * 10, cSway * 26, cSway * 42);
+          // Follow wide leg splits/strides cleanly so leg chains never cut awkwardly inside thighs!
+          const legFollow = side * Math.max(0, legS) * 140 * v * v;
+          out[i * 2] = px + swingX + legFollow;
+          out[i * 2 + 1] = Math.min(1745, py - Math.max(0, legS) * 85 * v * v);
+        }
+      }
+      return;
+    }
+
+    // 8. TWIN INDEPENDENT WHITE EYELET-LACE HAIR RIBBONS
     if (id === 'lace_ribbon_upper' || id === 'lace_ribbon_lower') {
       const isUpper = id === 'lace_ribbon_upper';
       const laceSway = isUpper ? p.ParamLaceUpper : p.ParamLaceLower;
@@ -1070,9 +1161,7 @@ export class Live2DWebGLRenderer {
       for (let i = 0; i < count; i++) {
         const x0 = base[i * 2];
         const y0 = base[i * 2 + 1];
-        // Distance outward along diagonal ribbon from temple attachment (0 at temple -> 1 at floating tip!)
         const dist = clamp(Math.hypot(x0 - ancX, y0 - ancY) / (isUpper ? 490 : 680), 0, 1.15);
-        // Flutter wave travels smoothly from temple anchor out toward the lace tips!
         const flutter =
           Math.sin(timeSec * freq - dist * 5.2 + phaseOff) * dist * dist * (isUpper ? 16 : 22) +
           Math.sin(timeSec * (freq * 1.8) - dist * 8.0) * dist * dist * 4.5;
@@ -1087,7 +1176,7 @@ export class Live2DWebGLRenderer {
       return;
     }
 
-    // 9. SILKY PEARL-WHITE HAIR (BACK CURTAINS, LONG SIDE LOCKS, OUTER WISPS & CROWN BANGS)
+    // 9. SILKY PEARL-WHITE HAIR
     if (meta.group === 'hair') {
       const side = meta.side ?? 0;
       const isBack = id.startsWith('hair_back_');
@@ -1102,29 +1191,24 @@ export class Live2DWebGLRenderer {
         let ly = y0;
 
         if (isBangs) {
-          const sway = evalBezierPath1D(v, 0, p.ParamHairFront * 4.5, p.ParamHairFront * 12, p.ParamHairFront * 18);
-          lx += sway + side * Math.sin(timeSec * 2.1 + v * 4) * v * 1.2;
+          lx += evalBezierPath1D(v, 0, p.ParamHairFront * 4.5, p.ParamHairFront * 12, p.ParamHairFront * 18) + side * Math.sin(timeSec * 2.1 + v * 4) * v * 1.2;
           ly -= Math.abs(p.ParamHairFront) * v * 2.0;
           const [hx, hy] = applyHead(lx, ly, 1.18, 1.05);
           out[i * 2] = hx;
           out[i * 2 + 1] = hy;
-        } else if (isBack) {
-          const sway = evalBezierPath1D(v, 0, p.ParamHairBack1 * 12, p.ParamHairBack1 * 28 + p.ParamHairBack2 * 18, p.ParamHairBack2 * 56);
-          const wind = Math.sin(timeSec * 1.9 - v * 4.5 + side * 0.9) * v * v * 6.5;
-          lx += sway + wind + side * fb2 * 5.0 * fluff * v;
+        } else if (isBack || isWisp) {
+          const mul = isWisp ? 1.35 : 1.0;
+          lx += evalBezierPath1D(v, 0, p.ParamHairBack1 * 12 * mul, (p.ParamHairBack1 * 28 + p.ParamHairBack2 * 18) * mul, p.ParamHairBack2 * 56 * mul);
+          lx += Math.sin(timeSec * 1.9 - v * 4.5 + side * 0.9) * v * v * 6.5 * mul + side * fb2 * 5.0 * fluff * v;
           ly -= Math.abs(p.ParamHairBack2) * v * 4.0;
-          // Upper back hair follows head, lower drape blends smoothly with torso!
           const headBlend = smoothstep(0.85, 0.12, v);
           const [hx, hy] = applyHead(lx, ly, 0.45, 0.65);
           const [tx, ty] = applyTorso(lx, ly);
           out[i * 2] = tx + (hx - tx) * headBlend;
           out[i * 2 + 1] = ty + (hy - ty) * headBlend;
         } else {
-          // Long front side hair locks & floating outer wisps
-          const mul = isWisp ? 1.45 : 1.0;
-          const sway = evalBezierPath1D(v, 0, p.ParamHairSide1 * 10 * mul, p.ParamHairSide1 * 24 * mul + p.ParamHairSide2 * 16 * mul, p.ParamHairSide2 * 44 * mul);
-          const wind = Math.sin(timeSec * 2.3 - v * 5.0 + side * 1.3) * v * v * (isWisp ? 8.5 : 4.2);
-          lx += sway + wind + side * fb1 * 3.2 * fluff * v;
+          lx += evalBezierPath1D(v, 0, p.ParamHairSide1 * 10, p.ParamHairSide1 * 24 + p.ParamHairSide2 * 16, p.ParamHairSide2 * 44);
+          lx += Math.sin(timeSec * 2.3 - v * 5.0 + side * 1.3) * v * v * 4.2 + side * fb1 * 3.2 * fluff * v;
           const headBlend = smoothstep(0.95, 0.18, v);
           const [hx, hy] = applyHead(lx, ly, 1.12, 1.0);
           const [tx, ty] = applyTorso(lx, ly);
@@ -1135,15 +1219,13 @@ export class Live2DWebGLRenderer {
       return;
     }
 
-    // 10. EARS (OPPOSITE 2.5D DEPTH PARALLAX BEHIND FACE!)
+    // 10. EARS
     if (id === 'ear_L' || id === 'ear_R') {
       const side = meta.side ?? (id === 'ear_L' ? 1 : -1);
       for (let i = 0; i < count; i++) {
-        let lx = base[i * 2] - ax * 6.5; // recedes cleanly behind jawline when turning away!
+        let lx = base[i * 2] - ax * 6.5;
         const ly = base[i * 2 + 1] + ay * 4.5;
-        // Slight scale foreshorten on far ear
-        const earScale = clamp(1 - side * ax * 0.22, 0.72, 1.15);
-        lx = meta.pivot[0] + (lx - meta.pivot[0]) * earScale;
+        lx = meta.pivot[0] + (lx - meta.pivot[0]) * clamp(1 - side * ax * 0.22, 0.72, 1.15);
         const [hx, hy] = applyHead(lx, ly, 0.55, 0.5);
         out[i * 2] = hx;
         out[i * 2 + 1] = hy;
@@ -1151,7 +1233,7 @@ export class Live2DWebGLRenderer {
       return;
     }
 
-    // 11. FACE BASE, CHEEK BLUSH & GRAPHIC NOSE SHADOW
+    // 11. FACE BASE, CHEEK BLUSH & NOSE
     if (id === 'face_base' || id === 'cheek_blush' || id === 'nose_shadow') {
       const depth = id === 'nose_shadow' ? 1.38 : 1.0;
       for (let i = 0; i < count; i++) {
@@ -1162,7 +1244,7 @@ export class Live2DWebGLRenderer {
       return;
     }
 
-    // 12. 16-PART 2.7x HD GOLDEN-LASHED EYE JELLY SYSTEM!
+    // 12. 16-PART 2.7x HD GOLDEN-LASHED EYE JELLY
     if (id.startsWith('eye_')) {
       const isL = id.endsWith('_L');
       const side = isL ? 1 : -1;
@@ -1171,42 +1253,26 @@ export class Live2DWebGLRenderer {
       const eyeSmile = isL ? p.ParamEyeLSmile : p.ParamEyeRSmile;
 
       for (let i = 0; i < count; i++) {
-        const x0 = base[i * 2];
-        const y0 = base[i * 2 + 1];
         const u = uvs[i * 2];
         const v = uvs[i * 2 + 1];
-        let lx = x0;
-        let ly = y0;
+        let lx = base[i * 2];
+        let ly = base[i * 2 + 1];
 
         if (id.startsWith('eye_iris_') || id.startsWith('eye_highlight_') || id.startsWith('eye_starry_')) {
           const isHl = id.startsWith('eye_highlight_') || id.startsWith('eye_starry_');
-          const gazeAmpX = isHl ? 5.2 : 4.2;
-          const gazeAmpY = isHl ? 2.8 : 2.1;
-          const jellyAmp = isHl ? 2.4 : 0.75;
-          lx += p.ParamEyeBallX * gazeAmpX + p.ParamEyeJellyX * jellyAmp;
-          ly += -p.ParamEyeBallY * gazeAmpY + p.ParamEyeJellyY * jellyAmp;
-          // Subtle pupil dilation on wide eyes / starry glow
+          lx += p.ParamEyeBallX * (isHl ? 5.2 : 4.2) + p.ParamEyeJellyX * (isHl ? 2.4 : 0.75);
+          ly += -p.ParamEyeBallY * (isHl ? 2.8 : 2.1) + p.ParamEyeJellyY * (isHl ? 2.4 : 0.75);
           if (id.startsWith('eye_iris_')) {
             const sc = 1 + (eyeOpen - 1) * 0.14 + p.ParamEyeStarry * 0.08;
             lx = eyeCtr.x + (lx - eyeCtr.x) * sc;
             ly = eyeCtr.y + (ly - eyeCtr.y) * sc;
           }
-          // Gentle gentle squash when blinking nearly shut
-          const blinkSquash = clamp(eyeOpen, 0.12, 1.15);
-          ly = eyeCtr.y + (ly - eyeCtr.y) * (0.55 + 0.45 * blinkSquash);
+          ly = eyeCtr.y + (ly - eyeCtr.y) * (0.55 + 0.45 * clamp(eyeOpen, 0.12, 1.15));
         } else if (id.startsWith('eye_sclera_')) {
-          const scaleY = clamp(eyeOpen, 0.04, 1.22);
-          ly = eyeCtr.y + (ly - eyeCtr.y) * scaleY;
-          // Gentle lower-lid lift on eye smile
-          ly -= eyeSmile * v * 2.2;
+          ly = eyeCtr.y + (ly - eyeCtr.y) * clamp(eyeOpen, 0.04, 1.22) - eyeSmile * v * 2.2;
         } else if (id.startsWith('eye_upper_lash_')) {
-          // Upper golden eyelashes sweep down smoothly on blink & flex with Eye Jelly + Lash Wiggle!
-          const drop = (1 - clamp(eyeOpen, 0, 1.25)) * 7.8;
-          const archCurve = Math.sin(u * Math.PI);
-          ly += drop * (0.55 + 0.45 * archCurve);
-          // Outer golden lash tips flutter delicately!
           const outerTip = isL ? u : 1 - u;
-          ly += p.ParamLashWiggle * outerTip * outerTip * 2.4;
+          ly += (1 - clamp(eyeOpen, 0, 1.25)) * 7.8 * (0.55 + 0.45 * Math.sin(u * Math.PI)) + p.ParamLashWiggle * outerTip * outerTip * 2.4;
           lx += side * eyeSmile * outerTip * 1.4;
         } else if (id.startsWith('eye_lower_lash_')) {
           ly -= (1 - clamp(eyeOpen, 0, 1)) * 1.4 + eyeSmile * 2.2;
@@ -1233,13 +1299,10 @@ export class Live2DWebGLRenderer {
       const pvY = meta.pivot[1];
 
       for (let i = 0; i < count; i++) {
-        const x0 = base[i * 2];
-        const y0 = base[i * 2 + 1];
         const u = uvs[i * 2];
-        let lx = x0;
-        let ly = y0 - byP * 7.2 - Math.sin(u * Math.PI) * bForm * 3.8;
-        const sideSign = isL ? -1 : 1;
-        [lx, ly] = rotate2D(lx, ly, pvX, pvY, sideSign * bAng * 12 * DEG2RAD);
+        let lx = base[i * 2];
+        let ly = base[i * 2 + 1] - byP * 7.2 - Math.sin(u * Math.PI) * bForm * 3.8;
+        [lx, ly] = rotate2D(lx, ly, pvX, pvY, (isL ? -1 : 1) * bAng * 12 * DEG2RAD);
         const [hx, hy] = applyHead(lx, ly, 1.18, 1.04);
         out[i * 2] = hx;
         out[i * 2 + 1] = hy;
@@ -1247,7 +1310,7 @@ export class Live2DWebGLRenderer {
       return;
     }
 
-    // 14. ARTICULATED 6-PART MOUTH SYSTEM (NEUTRAL, POUT O, & 4-LAYER OPEN MOUTH)
+    // 14. ARTICULATED 6-PART MOUTH
     if (id.startsWith('mouth_')) {
       const mcx = this.manifest!.mouthCenter[0];
       const mcy = this.manifest!.mouthCenter[1];
@@ -1258,30 +1321,22 @@ export class Live2DWebGLRenderer {
       const mX = p.ParamMouthX;
 
       for (let i = 0; i < count; i++) {
-        const x0 = base[i * 2];
-        const y0 = base[i * 2 + 1];
         const u = uvs[i * 2];
         const v = uvs[i * 2 + 1];
-        const dx = x0 - mcx;
-        const dy = y0 - mcy;
+        const dx = base[i * 2] - mcx;
+        const dy = base[i * 2 + 1] - mcy;
 
         let scaleX = 1.0 + mForm * 0.16 - mFunnel * 0.24 - mPucker * 0.22;
         let scaleY = 1.0;
-        if (id === 'mouth_cavity' || id === 'mouth_lips') {
-          scaleY = 0.36 + mOpen * 0.85 + mFunnel * 0.18;
-        } else if (id === 'mouth_tongue') {
-          scaleY = 0.45 + mOpen * 0.72;
-        } else if (id === 'mouth_pout') {
+        if (id === 'mouth_cavity' || id === 'mouth_lips') scaleY = 0.36 + mOpen * 0.85 + mFunnel * 0.18;
+        else if (id === 'mouth_tongue') scaleY = 0.45 + mOpen * 0.72;
+        else if (id === 'mouth_pout') {
           scaleX = 0.82 + mFunnel * 0.28 - mPucker * 0.12;
           scaleY = 0.76 + mOpen * 0.48 + mFunnel * 0.22;
         }
 
-        let lx = mcx + dx * scaleX + mX * 4.5;
-        let ly = mcy + dy * scaleY;
-        // Mouth corner smile / frown warp using cubic Bezier warp helper
-        const corner = Math.pow(Math.abs(u - 0.5) * 2, 1.6);
-        ly -= mForm * corner * 3.4;
-        // Subtle vertical jaw drop on lower lip
+        const lx = mcx + dx * scaleX + mX * 4.5;
+        let ly = mcy + dy * scaleY - mForm * Math.pow(Math.abs(u - 0.5) * 2, 1.6) * 3.4;
         if (id === 'mouth_lips' || id === 'mouth_cavity') {
           ly += evalBezierPath1D(v, 0, mOpen * 0.8, mOpen * 2.5, mOpen * 3.8);
         }
@@ -1293,7 +1348,6 @@ export class Live2DWebGLRenderer {
       return;
     }
 
-    // Fallback: attach to torso
     for (let i = 0; i < count; i++) {
       const [tx, ty] = applyTorso(base[i * 2], base[i * 2 + 1]);
       out[i * 2] = tx;

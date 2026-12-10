@@ -26,7 +26,7 @@ export type ParamId =
   | 'ParamMouthX'
   | 'ParamCheekPuff'
   | 'ParamCheek'
-  // Full-Body Skeleton, 2-Joint Wings, Articulated Legs & Phoenix FX
+  // Full-Body Skeleton, 3-Joint Articulated Wings (Shoulder -> Forearm 小臂 -> Wrist), Articulated Legs & FX
   | 'ParamBodyAngleX'
   | 'ParamBodyAngleY'
   | 'ParamBodyAngleZ'
@@ -34,6 +34,8 @@ export type ParamId =
   | 'ParamHipY'
   | 'ParamWingLSpread'
   | 'ParamWingRSpread'
+  | 'ParamForearmL'
+  | 'ParamForearmR'
   | 'ParamWingLFlap'
   | 'ParamWingRFlap'
   | 'ParamFeatherFluff'
@@ -131,6 +133,8 @@ export interface RigAnchors {
   hipPivot: { x: number; y: number };
   shoulderR: { x: number; y: number };
   shoulderL: { x: number; y: number };
+  elbowR: { x: number; y: number };
+  elbowL: { x: number; y: number };
   wristR: { x: number; y: number };
   wristL: { x: number; y: number };
   hipLegR: { x: number; y: number };
@@ -164,7 +168,19 @@ export interface ExpressionPreset {
   params: Partial<ParamValues>;
 }
 
-export type ActionMotionId = 'idle' | 'spread' | 'hover' | 'bow' | 'awakening' | 'salute';
+export type ActionMotionId =
+  | 'idle'
+  | 'walk'
+  | 'crouch'
+  | 'jump'
+  | 'stretch'
+  | 'hug'
+  | 'splits'
+  | 'streetdance'
+  | 'spread'
+  | 'hover'
+  | 'bow'
+  | 'awakening';
 
 export interface ActionPreset {
   id: ActionMotionId;
@@ -270,25 +286,27 @@ export const PARAM_DEFINITIONS: ParamDefinition[] = [
   { id: 'ParamCheekPuff', label: 'Cheek Puff', labelZh: '微鼓腮', group: 'mouth', min: 0, max: 1, defaultValue: 0, step: 0.01 },
   { id: 'ParamCheek', label: 'Cheek Warmth', labelZh: '清冷红晕', group: 'mouth', min: 0, max: 1, defaultValue: 0.14, step: 0.01 },
 
-  // Wings, Feathers & Tail FX
-  { id: 'ParamWingLSpread', label: 'Left Wing Spread', labelZh: '左翼展开', group: 'wings', min: -0.45, max: 1.5, defaultValue: 0, step: 0.01 },
-  { id: 'ParamWingRSpread', label: 'Right Wing Spread', labelZh: '右翼展开', group: 'wings', min: -0.45, max: 1.5, defaultValue: 0, step: 0.01 },
-  { id: 'ParamWingLFlap', label: 'Left Primary Flap', labelZh: '左翼初级飞羽扇动', group: 'wings', min: -1, max: 1, defaultValue: 0, step: 0.01 },
-  { id: 'ParamWingRFlap', label: 'Right Primary Flap', labelZh: '右翼初级飞羽扇动', group: 'wings', min: -1, max: 1, defaultValue: 0, step: 0.01 },
+  // 3-Joint Wings (Shoulder -> Independent Forearm 小臂 -> Primary Wrist) & Tail FX
+  { id: 'ParamWingLSpread', label: 'Left Upper Arm / Wing', labelZh: '左上臂/肩部展翼', group: 'wings', min: -0.7, max: 2.2, defaultValue: 0, step: 0.01 },
+  { id: 'ParamWingRSpread', label: 'Right Upper Arm / Wing', labelZh: '右上臂/肩部展翼', group: 'wings', min: -0.7, max: 2.2, defaultValue: 0, step: 0.01 },
+  { id: 'ParamForearmL', label: 'Left Forearm Bend', labelZh: '左小臂独立弯曲', group: 'wings', min: -1.5, max: 1.5, defaultValue: 0, step: 0.01 },
+  { id: 'ParamForearmR', label: 'Right Forearm Bend', labelZh: '右小臂独立弯曲', group: 'wings', min: -1.5, max: 1.5, defaultValue: 0, step: 0.01 },
+  { id: 'ParamWingLFlap', label: 'Left Primary Fan', labelZh: '左翼初级飞羽扇动', group: 'wings', min: -1, max: 1.2, defaultValue: 0, step: 0.01 },
+  { id: 'ParamWingRFlap', label: 'Right Primary Fan', labelZh: '右翼初级飞羽扇动', group: 'wings', min: -1, max: 1.2, defaultValue: 0, step: 0.01 },
   { id: 'ParamFeatherFluff', label: 'Feather Expansion', labelZh: '羽片呼吸舒展度', group: 'wings', min: 0, max: 1.5, defaultValue: 0.85, step: 0.01 },
   { id: 'ParamTailSpread', label: 'Tail Plume Fan', labelZh: '五层尾羽开屏', group: 'wings', min: -0.4, max: 1.4, defaultValue: 0.15, step: 0.01 },
   { id: 'ParamFlameGlow', label: 'Phoenix Flame Glow', labelZh: '尾羽流火光辉', group: 'wings', min: 0, max: 1.8, defaultValue: 0.95, step: 0.01 },
 
-  // Full-Body Skeleton & Articulated Legs
-  { id: 'ParamBodyAngleX', label: 'Torso Twist X', labelZh: '躯干扭转 (X)', group: 'body', min: -18, max: 18, defaultValue: 0, step: 0.5, unit: '°' },
-  { id: 'ParamBodyAngleY', label: 'Torso Pitch Y', labelZh: '躯干俯仰 (Y)', group: 'body', min: -12, max: 12, defaultValue: 0, step: 0.5, unit: '°' },
-  { id: 'ParamBodyAngleZ', label: 'Torso Lean Z', labelZh: '躯干侧倾 (Z)', group: 'body', min: -15, max: 15, defaultValue: 0, step: 0.5, unit: '°' },
-  { id: 'ParamHipX', label: 'Hip Sway X', labelZh: '胯部重心左右', group: 'body', min: -1, max: 1, defaultValue: 0, step: 0.01 },
-  { id: 'ParamHipY', label: 'Hover / Lift Y', labelZh: '凌空悬浮高度', group: 'body', min: -1, max: 1, defaultValue: 0, step: 0.01 },
-  { id: 'ParamLegL', label: 'Left Leg Swing', labelZh: '左腿髋部摆动', group: 'body', min: -1, max: 1, defaultValue: 0, step: 0.01 },
-  { id: 'ParamLegR', label: 'Right Leg Swing', labelZh: '右腿髋部摆动', group: 'body', min: -1, max: 1, defaultValue: 0, step: 0.01 },
-  { id: 'ParamKneeL', label: 'Left Knee Bend', labelZh: '左膝禽胫弯曲', group: 'body', min: 0, max: 1, defaultValue: 0, step: 0.01 },
-  { id: 'ParamKneeR', label: 'Right Knee Bend', labelZh: '右膝禽胫弯曲', group: 'body', min: 0, max: 1, defaultValue: 0, step: 0.01 },
+  // Full-Body Dance Skeleton & Articulated Legs (Supports Crouch, Jump, Walk, Splits!)
+  { id: 'ParamBodyAngleX', label: 'Torso Twist X', labelZh: '躯干扭转 (X)', group: 'body', min: -22, max: 22, defaultValue: 0, step: 0.5, unit: '°' },
+  { id: 'ParamBodyAngleY', label: 'Torso Pitch Y', labelZh: '躯干俯仰 (Y)', group: 'body', min: -16, max: 16, defaultValue: 0, step: 0.5, unit: '°' },
+  { id: 'ParamBodyAngleZ', label: 'Torso Lean Z', labelZh: '躯干侧倾 (Z)', group: 'body', min: -20, max: 20, defaultValue: 0, step: 0.5, unit: '°' },
+  { id: 'ParamHipX', label: 'Hip Sway X', labelZh: '胯部重心左右', group: 'body', min: -1.2, max: 1.2, defaultValue: 0, step: 0.01 },
+  { id: 'ParamHipY', label: 'Crouch / Jump Y', labelZh: '下蹲 / 跃起高度', group: 'body', min: -1, max: 1, defaultValue: 0, step: 0.01 },
+  { id: 'ParamLegL', label: 'Left Hip / Split', labelZh: '左腿髋摆 / 一字马', group: 'body', min: -0.6, max: 1.6, defaultValue: 0, step: 0.01 },
+  { id: 'ParamLegR', label: 'Right Hip / Split', labelZh: '右腿髋摆 / 一字马', group: 'body', min: -0.6, max: 1.6, defaultValue: 0, step: 0.01 },
+  { id: 'ParamKneeL', label: 'Left Knee Bend', labelZh: '左膝弯曲', group: 'body', min: 0, max: 1.15, defaultValue: 0, step: 0.01 },
+  { id: 'ParamKneeR', label: 'Right Knee Bend', labelZh: '右膝弯曲', group: 'body', min: 0, max: 1.15, defaultValue: 0, step: 0.01 },
   { id: 'ParamBreath', label: 'Breath Cycle', labelZh: '呼吸律动', group: 'body', min: 0, max: 1, defaultValue: 0.5, step: 0.01 },
 
   // Live Physics3 Outputs
@@ -331,11 +349,17 @@ export const VOWEL_PRESETS: VowelPreset[] = [
 
 export const ACTION_PRESETS: ActionPreset[] = [
   { id: 'idle', name: 'Breath', nameZh: '呼吸静立', description: '全层羽片同步呼吸律动与重叠微张' },
-  { id: 'spread', name: 'Wing Spread', nameZh: '展翼振翅', description: '双关节鸟翼舒展与朱红初级飞羽开屏' },
+  { id: 'walk', name: 'Walk', nameZh: '优雅漫步', description: '双腿交替迈步、屈膝抬爪与羽翼平衡摆动' },
+  { id: 'crouch', name: 'Crouch', nameZh: '深蹲蓄力', description: '双爪稳踏地面、深蹲屈膝与双翼轻拢' },
+  { id: 'jump', name: 'Jump', nameZh: '展翼跃起', description: '下蹲蓄力后爆发纵跃与全翼振翅' },
+  { id: 'stretch', name: 'Stretch', nameZh: '伸懒腰', description: '双臂高举过顶舒展、挺胸深呼吸' },
+  { id: 'hug', name: 'Shield / Hug', nameZh: '抱胸掩面', description: '小臂动态前置交叉抱胸与单翼轻掩下颌' },
+  { id: 'splits', name: 'Splits', nameZh: '一字马', description: '高难大开跨一字马（验证髋关节零穿模）' },
+  { id: 'streetdance', name: 'Street Dance', nameZh: '街舞律动', description: '复杂直播热舞：躯干波浪、小臂定点与膝盖律动' },
+  { id: 'spread', name: 'Wing Spread', nameZh: '展翼振翅', description: '三关节鸟翼全展与朱红初级飞羽开屏' },
   { id: 'hover', name: 'Levitate', nameZh: '凌空悬浮', description: '失重漂浮、双腿禽爪微屈与缓慢拍翼' },
-  { id: 'bow', name: 'Regal Bow', nameZh: '神明颔首', description: '清冷优雅致意、双翼轻拢与发丝垂落' },
+  { id: 'bow', name: 'Regal Bow', nameZh: '神明颔首', description: '清冷优雅致意、双臂轻拢与发丝垂落' },
   { id: 'awakening', name: 'Flame Wake', nameZh: '流火觉醒', description: '全羽张开、星瞳炽燃与尾羽流火涌动' },
-  { id: 'salute', name: 'Wing Flourish', nameZh: '单翼致意', description: '不对称优雅单翼舒展与偏头凝视' },
 ];
 
 export const EXPRESSION_PRESETS: ExpressionPreset[] = [

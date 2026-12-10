@@ -41,16 +41,10 @@ const IDLE_TELEMETRY: TrackingTelemetry = {
   wingSpreadAvg: 0,
 };
 
-// MediaPipe 33-point full-body skeleton bone segments for Privacy Mode wireframe rendering
 const POSE_CONNECTIONS: Array<[number, number]> = [
-  [11, 12], // shoulders
-  [11, 23], // left torso
-  [12, 24], // right torso
-  [23, 24], // pelvis
-  [11, 13], [13, 15], // left arm / wing
-  [12, 14], [14, 16], // right arm / wing
-  [23, 25], [25, 27], // left leg
-  [24, 26], [26, 28], // right leg
+  [11, 12], [11, 23], [12, 24], [23, 24],
+  [11, 13], [13, 15], [12, 14], [14, 16],
+  [23, 25], [25, 27], [24, 26], [26, 28],
 ];
 
 const FACE_OVAL_INDICES = [
@@ -66,24 +60,39 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function clampPan(panX: number, panY: number, zoom: number): { panX: number; panY: number } {
+  const maxX = Math.max(0.55, (zoom - 0.35) * 0.95);
+  const maxY = Math.max(0.65, (zoom - 0.35) * 1.25);
+  return {
+    panX: clamp(panX, -maxX, maxX),
+    panY: clamp(panY, -maxY, maxY),
+  };
+}
+
 function getIsMobileViewport(): boolean {
   if (typeof window === 'undefined') return false;
   return window.innerWidth < 1024;
 }
 
 /**
- * Evaluates full-body procedural motion curves for all 6 bespoke White Phoenix actions.
+ * Evaluates all 12 full-body dance & performance motion curves:
+ * idle, walk, crouch, jump, stretch, hug, splits, streetdance, spread, hover, bow, awakening!
  */
 function evaluateActionMotion(action: ActionMotionId, t: number): Partial<ParamValues> {
   if (action === 'idle') {
-    // Serene gallery standing poise with subtle ambient breath sway
     return {
       ParamHipX: Math.sin(t * 0.65) * 0.04,
       ParamHipY: 0,
       ParamWingLSpread: 0.02 + Math.sin(t * 1.48) * 0.03,
       ParamWingRSpread: 0.02 + Math.sin(t * 1.48) * 0.03,
-      ParamWingLFlap: Math.sin(t * 1.48 - 0.5) * 0.06,
-      ParamWingRFlap: Math.sin(t * 1.48 - 0.5) * 0.06,
+      ParamForearmL: Math.sin(t * 1.48 - 0.3) * 0.04,
+      ParamForearmR: Math.sin(t * 1.48 - 0.3) * 0.04,
+      ParamWingLFlap: Math.sin(t * 1.48 - 0.55) * 0.06,
+      ParamWingRFlap: Math.sin(t * 1.48 - 0.55) * 0.06,
       ParamLegL: 0,
       ParamLegR: 0,
       ParamKneeL: 0,
@@ -92,29 +101,224 @@ function evaluateActionMotion(action: ActionMotionId, t: number): Partial<ParamV
     };
   }
 
+  if (action === 'walk') {
+    // Graceful runway / celestial avian walk cycle: hip figure-8, alternating leg stride & knee lift, counter-swinging forearms!
+    const w = t * 3.2;
+    const s = Math.sin(w);
+    const stepL = Math.max(0, s);
+    const stepR = Math.max(0, -s);
+    const bounce = Math.abs(Math.cos(w));
+    return {
+      ParamHipX: s * 0.16,
+      ParamHipY: -0.04 + bounce * 0.09,
+      ParamBodyAngleX: -s * 8.5,
+      ParamBodyAngleZ: s * 4.2,
+      ParamAngleX: s * 5,
+      ParamAngleZ: -s * 3.5,
+      ParamLegL: stepL * 0.24 - stepR * 0.08,
+      ParamLegR: stepR * 0.24 - stepL * 0.08,
+      ParamKneeL: stepL * 0.48,
+      ParamKneeR: stepR * 0.48,
+      ParamWingLSpread: 0.08 - s * 0.12,
+      ParamWingRSpread: 0.08 + s * 0.12,
+      ParamForearmL: -s * 0.24,
+      ParamForearmR: s * 0.24,
+      ParamWingLFlap: -s * 0.18,
+      ParamWingRFlap: s * 0.18,
+      ParamTailSpread: 0.24 + bounce * 0.12,
+    };
+  }
+
+  if (action === 'crouch') {
+    // Ground-pinned deep diamond squat: talons stay planted on floor, knees flare cleanly outward, wings poised wide for balance!
+    const hold = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 1.5 - Math.PI / 2));
+    return {
+      ParamHipY: -0.82 * hold,
+      ParamBodyAngleY: -7 * hold,
+      ParamAngleY: 6 * hold,
+      ParamLegL: 0.16 * hold,
+      ParamLegR: 0.16 * hold,
+      ParamKneeL: 0.98 * hold,
+      ParamKneeR: 0.98 * hold,
+      ParamWingLSpread: 0.42 * hold,
+      ParamWingRSpread: 0.42 * hold,
+      ParamForearmL: -0.14 * hold,
+      ParamForearmR: -0.14 * hold,
+      ParamWingLFlap: 0.18 * hold,
+      ParamWingRFlap: 0.18 * hold,
+      ParamTailSpread: 0.35 + 0.5 * hold,
+    };
+  }
+
+  if (action === 'jump') {
+    // Full 3-phase jump cycle: anticipation squat -> explosive vertical leap & wing downbeat -> cushioned landing!
+    const p = (t * 0.55) % 1;
+    let hipY = 0;
+    let knee = 0;
+    let wingS = 0;
+    let fore = 0;
+    let flap = 0;
+    let legOut = 0;
+    if (p < 0.24) {
+      const k = Math.sin((p / 0.24) * Math.PI);
+      hipY = -0.55 * k;
+      knee = 0.78 * k;
+      wingS = -0.25 * k;
+      fore = -0.45 * k;
+    } else if (p < 0.78) {
+      const air = Math.sin(((p - 0.24) / 0.54) * Math.PI);
+      hipY = 0.94 * air;
+      knee = 0.38 * air;
+      legOut = 0.16 * air;
+      wingS = 1.25 * air;
+      fore = 0.42 * air;
+      flap = Math.sin(((p - 0.24) / 0.54) * Math.PI * 2) * 0.75;
+    } else {
+      const land = Math.sin(((p - 0.78) / 0.22) * Math.PI);
+      hipY = -0.38 * land;
+      knee = 0.56 * land;
+      wingS = 0.18 * (1 - land);
+      fore = -0.2 * land;
+    }
+    return {
+      ParamHipY: hipY,
+      ParamBodyAngleY: hipY * 6,
+      ParamLegL: legOut,
+      ParamLegR: legOut * 0.65,
+      ParamKneeL: knee,
+      ParamKneeR: knee * 0.78,
+      ParamWingLSpread: wingS,
+      ParamWingRSpread: wingS,
+      ParamForearmL: fore,
+      ParamForearmR: fore,
+      ParamWingLFlap: flap,
+      ParamWingRFlap: flap,
+      ParamTailSpread: 0.25 + Math.max(0, hipY) * 0.85,
+      ParamFlameGlow: 1.05 + Math.max(0, hipY) * 0.6,
+    };
+  }
+
+  if (action === 'stretch') {
+    // 慵懒伸懒腰: both arms stretch high overhead (+90°!), forearms arc gracefully, deep ribcage inhale & gentle yawn!
+    const s = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.15 - Math.PI / 2));
+    return {
+      ParamHipY: 0.12 * s,
+      ParamBodyAngleY: 9 * s,
+      ParamBodyAngleZ: Math.sin(t * 0.9) * 5 * s,
+      ParamAngleY: 12 * s,
+      ParamAngleZ: -8 * s,
+      ParamWingLSpread: 1.85 * s,
+      ParamWingRSpread: 1.85 * s,
+      ParamForearmL: -0.38 * s,
+      ParamForearmR: -0.38 * s,
+      ParamWingLFlap: 0.35 * s,
+      ParamWingRFlap: 0.35 * s,
+      ParamFeatherFluff: 1.35,
+      ParamTailSpread: 0.65 * s,
+      ParamEyeLOpen: 1 - 0.82 * s,
+      ParamEyeROpen: 1 - 0.82 * s,
+      ParamEyeLSmile: 0.55 * s,
+      ParamEyeRSmile: 0.55 * s,
+      ParamMouthOpenY: 0.42 * s,
+      ParamMouthFunnel: 0.45 * s,
+    };
+  }
+
+  if (action === 'hug') {
+    // 抱胸掩面 (Inspired by Ref #2!): Right feathered forearm lifts diagonally up over chest/chin (半翼掩面)
+    // while Left forearm folds cleanly horizontally across her chest (优雅抱胸)!
+    // Dynamic Z-sorting brings both forearms cleanly IN FRONT of bust feathers & lower face!
+    const s = 0.5 + 0.5 * Math.sin(t * 1.2 - Math.PI / 2);
+    const hold = 0.45 + 0.55 * s;
+    return {
+      ParamAngleX: -8 * hold,
+      ParamAngleY: -4 * hold,
+      ParamAngleZ: 6 * hold,
+      ParamBodyAngleX: -5 * hold,
+      ParamBodyAngleZ: 3.5 * hold,
+      ParamWingLSpread: -0.26 * hold,
+      ParamWingRSpread: -0.22 * hold,
+      ParamForearmL: -1.18 * hold, // Left forearm crosses neatly across chest (抱胸)
+      ParamForearmR: -1.48 * hold, // Right feathered wing lifts upward shielding lower face & chest (半翼掩面!)
+      ParamWingLFlap: -0.32 * hold,
+      ParamWingRFlap: 0.22 * hold,
+      ParamTailSpread: 0.22 + 0.15 * hold,
+    };
+  }
+
+  if (action === 'splits') {
+    // 高难一字马: full 155° horizontal splits on the floor with upright aristocratic posture & framing wings!
+    const hold = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 0.9 - Math.PI / 2));
+    return {
+      ParamHipY: -0.88 * hold,
+      ParamLegL: 1.48 * hold,
+      ParamLegR: 1.48 * hold,
+      ParamKneeL: 0,
+      ParamKneeR: 0,
+      ParamBodyAngleZ: Math.sin(t * 1.1) * 4 * hold,
+      ParamWingLSpread: 0.55 * hold,
+      ParamWingRSpread: 0.55 * hold,
+      ParamForearmL: 0.28 * hold,
+      ParamForearmR: 0.28 * hold,
+      ParamWingLFlap: 0.25 * hold,
+      ParamWingRFlap: 0.25 * hold,
+      ParamTailSpread: 0.95 * hold,
+      ParamFlameGlow: 1.35,
+    };
+  }
+
+  if (action === 'streetdance') {
+    // 街舞律动 (Complex Live-Streaming Dance Stress Test!):
+    // Fast groovy hip isolation, alternating overhead shoulder + sharp forearm pops (小臂定点), deep knee bounces & head accents!
+    const beat = t * 4.4;
+    const half = beat * 0.5;
+    const bounce = Math.abs(Math.sin(beat));
+    const popL = Math.sin(half);
+    const popR = Math.cos(half);
+    return {
+      ParamHipX: Math.sin(half) * 0.36,
+      ParamHipY: -0.28 * bounce + 0.12 * Math.max(0, Math.sin(beat * 0.25)),
+      ParamBodyAngleX: Math.sin(half) * 14,
+      ParamBodyAngleZ: -Math.cos(half) * 9,
+      ParamBodyAngleY: -4 * bounce,
+      ParamAngleX: -Math.sin(half) * 14,
+      ParamAngleZ: Math.cos(half) * 11,
+      ParamWingLSpread: 0.45 + popL * 0.95,
+      ParamWingRSpread: 0.45 + popR * 0.95,
+      ParamForearmL: -0.25 + Math.cos(beat) * 0.95,
+      ParamForearmR: -0.25 - Math.sin(beat) * 0.95,
+      ParamWingLFlap: Math.sin(beat - 0.5) * 0.65,
+      ParamWingRFlap: Math.cos(beat - 0.5) * 0.65,
+      ParamLegL: Math.max(0, popL) * 0.38,
+      ParamLegR: Math.max(0, popR) * 0.38,
+      ParamKneeL: 0.42 * bounce + Math.max(0, -popL) * 0.35,
+      ParamKneeR: 0.42 * bounce + Math.max(0, -popR) * 0.35,
+      ParamTailSpread: 0.55 + bounce * 0.55,
+      ParamFlameGlow: 1.35 + bounce * 0.35,
+    };
+  }
+
   if (action === 'spread') {
-    // Grand 2-joint wing spread & primary feather fan cycle!
     const beat = 0.5 + 0.5 * Math.sin(t * 1.65 - Math.PI / 2);
     const flapWave = Math.sin(t * 1.65 - 0.65);
     return {
       ParamHipY: 0.12 + beat * 0.22,
       ParamBodyAngleY: -2.5 + beat * 5.5,
-      ParamWingLSpread: 0.35 + beat * 0.92,
-      ParamWingRSpread: 0.35 + beat * 0.92,
-      ParamWingLFlap: 0.25 + flapWave * 0.62,
-      ParamWingRFlap: 0.25 + flapWave * 0.62,
+      ParamWingLSpread: 0.32 + beat * 0.82,
+      ParamWingRSpread: 0.32 + beat * 0.82,
+      ParamForearmL: 0.12 + flapWave * 0.38,
+      ParamForearmR: 0.12 + flapWave * 0.38,
+      ParamWingLFlap: 0.22 + flapWave * 0.6,
+      ParamWingRFlap: 0.22 + flapWave * 0.6,
       ParamFeatherFluff: 1.28,
       ParamTailSpread: 0.45 + beat * 0.78,
       ParamFlameGlow: 1.25 + beat * 0.35,
-      ParamLegL: -0.08 * beat,
-      ParamLegR: -0.08 * beat,
-      ParamKneeL: beat * 0.15,
-      ParamKneeR: beat * 0.15,
+      ParamKneeL: beat * 0.14,
+      ParamKneeR: beat * 0.14,
     };
   }
 
   if (action === 'hover') {
-    // Weightless celestial levitation with slow majestic wingbeats & graceful avian knee tuck!
     const floatWave = Math.sin(t * 1.35);
     const wingStroke = Math.sin(t * 1.35 - 0.55);
     return {
@@ -122,34 +326,36 @@ function evaluateActionMotion(action: ActionMotionId, t: number): Partial<ParamV
       ParamHipY: 0.58 + floatWave * 0.22,
       ParamBodyAngleZ: Math.sin(t * 0.7) * 3.8,
       ParamBodyAngleY: 3.5 + floatWave * 2.5,
-      ParamWingLSpread: 0.52 + wingStroke * 0.42,
-      ParamWingRSpread: 0.52 + wingStroke * 0.42,
-      ParamWingLFlap: Math.sin(t * 1.35 - 1.05) * 0.72,
-      ParamWingRFlap: Math.sin(t * 1.35 - 1.05) * 0.72,
+      ParamWingLSpread: 0.48 + wingStroke * 0.36,
+      ParamWingRSpread: 0.48 + wingStroke * 0.36,
+      ParamForearmL: Math.sin(t * 1.35 - 0.9) * 0.35,
+      ParamForearmR: Math.sin(t * 1.35 - 0.9) * 0.35,
+      ParamWingLFlap: Math.sin(t * 1.35 - 1.15) * 0.68,
+      ParamWingRFlap: Math.sin(t * 1.35 - 1.15) * 0.68,
       ParamFeatherFluff: 1.18,
-      ParamLegL: 0.18 + Math.sin(t * 1.35) * 0.08,
-      ParamLegR: -0.14 - Math.sin(t * 1.35) * 0.06,
-      ParamKneeL: 0.48 + Math.sin(t * 1.35) * 0.14,
-      ParamKneeR: 0.24 - Math.sin(t * 1.35) * 0.1,
+      ParamLegL: 0.16 + Math.sin(t * 1.35) * 0.06,
+      ParamLegR: -0.06,
+      ParamKneeL: 0.44 + Math.sin(t * 1.35) * 0.12,
+      ParamKneeR: 0.22 - Math.sin(t * 1.35) * 0.08,
       ParamTailSpread: 0.55 + Math.abs(wingStroke) * 0.35,
       ParamFlameGlow: 1.25,
     };
   }
 
   if (action === 'bow') {
-    // Aristocratic divine bow: head & torso incline, wings fold softly inward
-    const s = 0.5 + 0.5 * Math.sin(t * 1.15 - Math.PI / 2);
-    const hold = Math.pow(s, 0.75);
+    const hold = Math.pow(0.5 + 0.5 * Math.sin(t * 1.15 - Math.PI / 2), 0.75);
     return {
       ParamAngleY: -hold * 16,
       ParamAngleZ: hold * 4.5,
       ParamBodyAngleY: -hold * 8.5,
       ParamBodyAngleZ: hold * 3.2,
-      ParamHipY: -hold * 0.18,
-      ParamWingLSpread: -hold * 0.28,
-      ParamWingRSpread: -hold * 0.28,
-      ParamWingLFlap: -hold * 0.35,
-      ParamWingRFlap: -hold * 0.35,
+      ParamHipY: -hold * 0.14,
+      ParamWingLSpread: -hold * 0.24,
+      ParamWingRSpread: -hold * 0.24,
+      ParamForearmL: -hold * 0.48,
+      ParamForearmR: -hold * 0.48,
+      ParamWingLFlap: -hold * 0.32,
+      ParamWingRFlap: -hold * 0.32,
       ParamTailSpread: 0.1 - hold * 0.22,
       ParamEyeLOpen: 1 - hold * 0.85,
       ParamEyeROpen: 1 - hold * 0.85,
@@ -158,42 +364,24 @@ function evaluateActionMotion(action: ActionMotionId, t: number): Partial<ParamV
     };
   }
 
-  if (action === 'awakening') {
-    // Blazing Phoenix Flame Awakening!
-    const surge = 0.5 + 0.5 * Math.sin(t * 2.1);
-    return {
-      ParamHipY: 0.42 + surge * 0.18,
-      ParamAngleY: 7 + surge * 5,
-      ParamBodyAngleY: 5 + surge * 3,
-      ParamWingLSpread: 1.05 + surge * 0.35,
-      ParamWingRSpread: 1.05 + surge * 0.35,
-      ParamWingLFlap: 0.55 + Math.sin(t * 2.1 - 0.5) * 0.42,
-      ParamWingRFlap: 0.55 + Math.sin(t * 2.1 - 0.5) * 0.42,
-      ParamFeatherFluff: 1.48,
-      ParamTailSpread: 1.1 + surge * 0.25,
-      ParamFlameGlow: 1.65 + surge * 0.15,
-      ParamEyeStarry: 0.92,
-      ParamKneeL: 0.22,
-      ParamKneeR: 0.14,
-    };
-  }
-
-  // 'salute' — Graceful asymmetric single-wing flourish
-  const wave = 0.5 + 0.5 * Math.sin(t * 1.4 - Math.PI / 2);
+  // 'awakening'
+  const surge = 0.5 + 0.5 * Math.sin(t * 2.1);
   return {
-    ParamAngleX: -10 * wave,
-    ParamAngleZ: 9 * wave,
-    ParamBodyAngleX: -6 * wave,
-    ParamBodyAngleZ: 5 * wave,
-    ParamHipX: -0.14 * wave,
-    ParamWingLSpread: 0.15 + wave * 0.98,
-    ParamWingLFlap: 0.25 + Math.sin(t * 1.4 - 0.5) * 0.55,
-    ParamWingRSpread: -0.15 * wave,
-    ParamWingRFlap: -0.18 * wave,
-    ParamLegL: 0.16 * wave,
-    ParamKneeL: 0.22 * wave,
-    ParamTailSpread: 0.35 + wave * 0.48,
-    ParamFeatherFluff: 1.15,
+    ParamHipY: 0.42 + surge * 0.18,
+    ParamAngleY: 7 + surge * 5,
+    ParamBodyAngleY: 5 + surge * 3,
+    ParamWingLSpread: 1.0 + surge * 0.32,
+    ParamWingRSpread: 1.0 + surge * 0.32,
+    ParamForearmL: 0.28 + Math.sin(t * 2.1 - 0.35) * 0.26,
+    ParamForearmR: 0.28 + Math.sin(t * 2.1 - 0.35) * 0.26,
+    ParamWingLFlap: 0.52 + Math.sin(t * 2.1 - 0.55) * 0.4,
+    ParamWingRFlap: 0.52 + Math.sin(t * 2.1 - 0.55) * 0.4,
+    ParamFeatherFluff: 1.48,
+    ParamTailSpread: 1.1 + surge * 0.25,
+    ParamFlameGlow: 1.65 + surge * 0.15,
+    ParamEyeStarry: 0.92,
+    ParamKneeL: 0.22,
+    ParamKneeR: 0.14,
   };
 }
 
@@ -275,9 +463,31 @@ export function App() {
   const actionStartRef = useRef<number>(performance.now() * 0.001);
   const cursorTargetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const cursorSmoothRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const isDraggingRef = useRef(false);
-  const dragStartRef = useRef({ x: 0, y: 0, panX: 0, panY: 0 });
   const sheetAutoOffsetRef = useRef({ panY: 0, zoomAdd: 0 });
+
+  // Unified Multi-Pointer Touch & Mouse Gesture Engine (1-finger drag + 2-finger pinch-zoom + double-tap!)
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const gestureStartRef = useRef<{
+    mode: 'none' | 'drag' | 'pinch';
+    cx: number;
+    cy: number;
+    dist: number;
+    zoom: number;
+    panX: number;
+    panY: number;
+    lastTapMs: number;
+    moved: boolean;
+  }>({
+    mode: 'none',
+    cx: 0,
+    cy: 0,
+    dist: 1,
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    lastTapMs: 0,
+    moved: false,
+  });
 
   const mockTrackingRef = useRef<{
     enabled: boolean;
@@ -464,6 +674,9 @@ export function App() {
   const handleSelectAction = useCallback((id: ActionMotionId) => {
     setActiveActionId(id);
     actionStartRef.current = performance.now() * 0.001;
+    if (trackingModeRef.current === 'manual') {
+      setTrackingMode('cursor');
+    }
     if (id === 'awakening') {
       const div = EXPRESSION_PRESETS.find((e) => e.id === 'divine');
       if (div) {
@@ -483,10 +696,7 @@ export function App() {
 
   const handleSelectVowel = useCallback((vowel: VowelPreset) => {
     setActiveVowelId(vowel.id);
-    targetExprRef.current = {
-      ...(targetExprRef.current ?? {}),
-      ...vowel.params,
-    };
+    targetExprRef.current = { ...(targetExprRef.current ?? {}), ...vowel.params };
   }, []);
 
   const handleChangeParam = useCallback((id: ParamId, value: number) => {
@@ -552,7 +762,7 @@ export function App() {
     const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.download = 'phoenix-78part-rig.json';
+    link.download = 'phoenix-82part-rig.json';
     link.href = url;
     link.click();
     URL.revokeObjectURL(url);
@@ -569,7 +779,6 @@ export function App() {
     showToast(t.toastViewReset);
   }, [showToast, t]);
 
-  // Holistic Privacy Mode Overlay Renderer (draws BOTH 468-pt face contours & 33-pt full-body skeleton!)
   const drawHolisticOverlay = useCallback(
     (faceLm: Landmark3D[], poseLm: Landmark3D[], privacyMode: boolean) => {
       const ov = overlayCanvasRef.current;
@@ -597,7 +806,6 @@ export function App() {
         }
       }
 
-      // 1. 33-point Full-Body Skeleton (luminous gold torso + crimson-gold wing-arms!)
       if (poseLm.length >= 29) {
         ctx.lineCap = 'round';
         for (const [a, b] of POSE_CONNECTIONS) {
@@ -623,7 +831,6 @@ export function App() {
         }
       }
 
-      // 2. 468-point Facial Contour Mesh
       if (faceLm.length >= 400) {
         ctx.strokeStyle = 'rgba(232, 198, 122, 0.85)';
         ctx.lineWidth = 1.3;
@@ -646,7 +853,7 @@ export function App() {
     []
   );
 
-  // Main 60 FPS WebGL2 + Action Motion + 18-Channel Physics3 + Holistic Mocap Render Loop
+  // Main 60 FPS WebGL2 + 12 Dance Actions + 18-Channel Physics3 + Holistic Mocap Loop
   useEffect(() => {
     let rafId = 0;
     let lastTime = performance.now();
@@ -665,7 +872,6 @@ export function App() {
         fpsMark = now;
       }
 
-      // 1. Smoothly blend expression preset targets into manualParamsRef
       if (targetExprRef.current) {
         let settled = true;
         const speed = Math.min(1, dt * 11);
@@ -687,15 +893,12 @@ export function App() {
       const base: ParamValues = { ...manualParamsRef.current };
       let allowAutoBlink = true;
 
-      // 2. Blend active Action Motion preset (works cleanly in cursor & demo modes!)
       const actionId = activeActionRef.current;
       if (mode === 'cursor' || mode === 'demo') {
         const actElapsed = now * 0.001 - actionStartRef.current;
         const actPose = evaluateActionMotion(actionId, actElapsed);
         for (const [k, v] of Object.entries(actPose) as Array<[ParamId, number]>) {
-          if (k === 'ParamEyeLOpen' || k === 'ParamEyeROpen' || k === 'ParamEyeStarry') {
-            base[k] = v;
-          } else if (k === 'ParamAngleY' || k === 'ParamAngleZ' || k === 'ParamAngleX') {
+          if (k === 'ParamAngleY' || k === 'ParamAngleZ' || k === 'ParamAngleX') {
             base[k] = (base[k] ?? 0) + v;
           } else {
             base[k] = v;
@@ -703,21 +906,19 @@ export function App() {
         }
       }
 
-      // 3. Apply Active Tracking Mode
       if (mode === 'cursor') {
         cursorSmoothRef.current.x = lerp(cursorSmoothRef.current.x, cursorTargetRef.current.x, Math.min(1, dt * 9));
         cursorSmoothRef.current.y = lerp(cursorSmoothRef.current.y, cursorTargetRef.current.y, Math.min(1, dt * 9));
         const cx = cursorSmoothRef.current.x;
         const cy = cursorSmoothRef.current.y;
-        base.ParamAngleX += cx * 24;
-        base.ParamAngleY += -cy * 18;
-        base.ParamAngleZ += cx * -8;
+        base.ParamAngleX += cx * 22;
+        base.ParamAngleY += -cy * 16;
+        base.ParamAngleZ += cx * -7;
         base.ParamEyeBallX = cx * 0.92;
         base.ParamEyeBallY = -cy * 0.78;
-        base.ParamBodyAngleX += cx * 9;
-        base.ParamBodyAngleY += -cy * 5;
-        base.ParamBodyAngleZ += cx * -5;
-        base.ParamHipX += cx * 0.12;
+        base.ParamBodyAngleX += cx * 8;
+        base.ParamBodyAngleY += -cy * 4;
+        base.ParamBodyAngleZ += cx * -4.5;
       } else if (mode === 'demo') {
         const tSec = now * 0.001;
         base.ParamAngleX += Math.sin(tSec * 0.85) * 18;
@@ -728,12 +929,13 @@ export function App() {
         base.ParamBodyAngleX += Math.sin(tSec * 0.85 - 0.3) * 8;
         base.ParamBodyAngleZ += Math.sin(tSec * 0.62 - 0.25) * 5;
         if (actionId === 'idle') {
-          // Showcase gentle poetic wing breathing & slight spread in demo mode!
           const wBeat = 0.5 + 0.5 * Math.sin(tSec * 1.1);
           base.ParamWingLSpread = 0.14 + wBeat * 0.42;
           base.ParamWingRSpread = 0.14 + wBeat * 0.42;
-          base.ParamWingLFlap = Math.sin(tSec * 1.1 - 0.5) * 0.35;
-          base.ParamWingRFlap = Math.sin(tSec * 1.1 - 0.5) * 0.35;
+          base.ParamForearmL = Math.sin(tSec * 1.1 - 0.35) * 0.28;
+          base.ParamForearmR = Math.sin(tSec * 1.1 - 0.35) * 0.28;
+          base.ParamWingLFlap = Math.sin(tSec * 1.1 - 0.55) * 0.35;
+          base.ParamWingRFlap = Math.sin(tSec * 1.1 - 0.55) * 0.35;
           base.ParamTailSpread = 0.28 + wBeat * 0.36;
         }
       } else if (mode === 'webcam') {
@@ -760,12 +962,9 @@ export function App() {
         }
       }
 
-      // 4. Audio Mic Lip-Sync or Web Speech TTS Lip-Sync
       if (audioActiveRef.current) {
         const vol = audioRef.current.getMouthOpen();
-        if (vol > 0.04) {
-          base.ParamMouthOpenY = Math.max(base.ParamMouthOpenY, vol);
-        }
+        if (vol > 0.04) base.ParamMouthOpenY = Math.max(base.ParamMouthOpenY, vol);
       }
       if (speechEngine.sampleMouth(speechMouth, dt)) {
         base.ParamMouthOpenY = Math.max(base.ParamMouthOpenY, speechMouth.open);
@@ -774,17 +973,14 @@ export function App() {
         base.ParamMouthPucker = speechMouth.pucker;
       }
 
-      // 5. Step 18-channel White Phoenix Physics3 + Synchronized 3-Stage Feather Breathing!
       const finalParams = physicsRef.current.update(dt, base, physicsConfigRef.current, allowAutoBlink);
       liveParamsRef.current = finalParams;
 
-      // 6. Responsive Mobile Sheet Camera Framing Offset
       const wantPanY = isMobileRef.current && mobileSheetRef.current ? 0.32 : 0;
       const wantZoomAdd = isMobileRef.current && mobileSheetRef.current ? 0.14 : 0;
       sheetAutoOffsetRef.current.panY = lerp(sheetAutoOffsetRef.current.panY, wantPanY, Math.min(1, dt * 10));
       sheetAutoOffsetRef.current.zoomAdd = lerp(sheetAutoOffsetRef.current.zoomAdd, wantZoomAdd, Math.min(1, dt * 10));
 
-      // 7. Render 78 HD Parts via WebGL2
       const canvas = canvasRef.current;
       const renderer = rendererRef.current;
       if (canvas && renderer) {
@@ -810,50 +1006,155 @@ export function App() {
     return () => cancelAnimationFrame(rafId);
   }, [drawHolisticOverlay]);
 
-  // Pointer & Wheel Stage Interaction (Cursor Tracking + Drag Pan + Wheel Zoom)
+  // === ROCK-SOLID UNIFIED MULTI-TOUCH PINCH-ZOOM + 1-FINGER MOBILE DRAG + CURSOR-FOCAL WHEEL ZOOM ===
+  const snapshotGesture = useCallback(() => {
+    const pts = Array.from(pointersRef.current.values());
+    const ro = renderOptionsRef.current;
+    if (pts.length === 1) {
+      gestureStartRef.current = {
+        ...gestureStartRef.current,
+        mode: 'drag',
+        cx: pts[0].x,
+        cy: pts[0].y,
+        dist: 1,
+        zoom: ro.zoom,
+        panX: ro.panX,
+        panY: ro.panY,
+      };
+    } else if (pts.length >= 2) {
+      const cx = (pts[0].x + pts[1].x) * 0.5;
+      const cy = (pts[0].y + pts[1].y) * 0.5;
+      const dist = Math.max(12, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+      gestureStartRef.current = {
+        ...gestureStartRef.current,
+        mode: 'pinch',
+        cx,
+        cy,
+        dist,
+        zoom: ro.zoom,
+        panX: ro.panX,
+        panY: ro.panY,
+        moved: true,
+      };
+    } else {
+      gestureStartRef.current.mode = 'none';
+    }
+  }, []);
+
+  const handleStagePointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      if ((e.target as HTMLElement).closest('button, input, aside, header, nav, section')) return;
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointersRef.current.size === 1) {
+        gestureStartRef.current.moved = false;
+      }
+      snapshotGesture();
+    },
+    [snapshotGesture]
+  );
+
   const handleStagePointerMove = useCallback((e: React.PointerEvent) => {
     const stage = stageRef.current;
     if (!stage) return;
     const rect = stage.getBoundingClientRect();
-    cursorTargetRef.current = {
-      x: ((e.clientX - rect.left) / rect.width) * 2 - 1,
-      y: ((e.clientY - rect.top) / rect.height) * 2 - 1,
-    };
-    if (isDraggingRef.current) {
-      const dx = ((e.clientX - dragStartRef.current.x) / rect.width) * 2;
-      const dy = -((e.clientY - dragStartRef.current.y) / rect.height) * 2;
+
+    // Update gaze cursor only when mouse hovering (not while actively dragging on touch!)
+    if (e.pointerType === 'mouse' && pointersRef.current.size === 0) {
+      cursorTargetRef.current = {
+        x: ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        y: ((e.clientY - rect.top) / rect.height) * 2 - 1,
+      };
+    }
+
+    if (!pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    const gs = gestureStartRef.current;
+    const pts = Array.from(pointersRef.current.values());
+
+    if (gs.mode === 'drag' && pts.length === 1) {
+      const dxPx = pts[0].x - gs.cx;
+      const dyPx = pts[0].y - gs.cy;
+      if (Math.hypot(dxPx, dyPx) > 4) gs.moved = true;
+      // Exact 1:1 NDC mapping: full viewport width = 2.0 NDC, full viewport height = 2.0 NDC!
+      const nx = gs.panX + (dxPx / rect.width) * 2;
+      const ny = gs.panY - (dyPx / rect.height) * 2;
+      const clamped = clampPan(nx, ny, gs.zoom);
+      setRenderOptions((p) => ({ ...p, panX: clamped.panX, panY: clamped.panY }));
+    } else if (gs.mode === 'pinch' && pts.length >= 2) {
+      const cx = (pts[0].x + pts[1].x) * 0.5;
+      const cy = (pts[0].y + pts[1].y) * 0.5;
+      const dist = Math.max(12, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+      const ratio = dist / gs.dist;
+      const nextZoom = clamp(+(gs.zoom * ratio).toFixed(3), 0.55, 4.0);
+      const actualRatio = nextZoom / gs.zoom;
+
+      // Zoom cleanly around the pinch midpoint AND allow simultaneous 2-finger pan!
+      const startNdcX = ((gs.cx - rect.left) / rect.width) * 2 - 1;
+      const startNdcY = -(((gs.cy - rect.top) / rect.height) * 2 - 1);
+      const curNdcX = ((cx - rect.left) / rect.width) * 2 - 1;
+      const curNdcY = -(((cy - rect.top) / rect.height) * 2 - 1);
+
+      const nextPanX = curNdcX + (gs.panX - startNdcX) * actualRatio;
+      const nextPanY = curNdcY + (gs.panY - startNdcY) * actualRatio;
+      const clamped = clampPan(nextPanX, nextPanY, nextZoom);
       setRenderOptions((p) => ({
         ...p,
-        panX: Math.max(-1.2, Math.min(1.2, dragStartRef.current.panX + dx)),
-        panY: Math.max(-1.2, Math.min(1.2, dragStartRef.current.panY + dy)),
+        zoom: nextZoom,
+        panX: clamped.panX,
+        panY: clamped.panY,
       }));
     }
   }, []);
 
-  const handleStagePointerDown = useCallback((e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest('button, input, aside, header, nav')) return;
-    isDraggingRef.current = true;
-    dragStartRef.current = {
-      x: e.clientX,
-      y: e.clientY,
-      panX: renderOptionsRef.current.panX,
-      panY: renderOptionsRef.current.panY,
-    };
-  }, []);
+  const handleStagePointerUp = useCallback(
+    (e: React.PointerEvent) => {
+      if (!pointersRef.current.has(e.pointerId)) return;
+      const wasSingleTap = pointersRef.current.size === 1 && !gestureStartRef.current.moved;
+      pointersRef.current.delete(e.pointerId);
 
-  const handleStagePointerUp = useCallback(() => {
-    isDraggingRef.current = false;
-  }, []);
+      // Double-tap on mobile/desktop canvas toggles between full-body fit & 2.2x HD face/wing close-up!
+      if (wasSingleTap) {
+        const nowMs = performance.now();
+        if (nowMs - gestureStartRef.current.lastTapMs < 310) {
+          gestureStartRef.current.lastTapMs = 0;
+          setRenderOptions((p) => {
+            if (p.zoom > 1.5) {
+              return { ...p, zoom: isMobileRef.current ? 1.02 : 0.94, panX: 0, panY: isMobileRef.current ? 0 : -0.02 };
+            }
+            return { ...p, zoom: 2.2, panX: 0, panY: -1.15 };
+          });
+        } else {
+          gestureStartRef.current.lastTapMs = nowMs;
+        }
+      }
 
+      snapshotGesture();
+    },
+    [snapshotGesture]
+  );
+
+  // Focal-point mouse wheel zoom (zooms smoothly toward cursor position, clamped gracefully!)
   const handleStageWheel = useCallback((e: React.WheelEvent) => {
-    const delta = e.deltaY < 0 ? 0.1 : -0.1;
-    setRenderOptions((p) => ({
-      ...p,
-      zoom: Math.max(0.55, Math.min(3.4, +(p.zoom + delta).toFixed(2))),
-    }));
+    const stage = stageRef.current;
+    if (!stage) return;
+    const rect = stage.getBoundingClientRect();
+    const curNdcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const curNdcY = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+
+    setRenderOptions((p) => {
+      const nextZoom = clamp(+(p.zoom * factor).toFixed(3), 0.55, 4.0);
+      const r = nextZoom / p.zoom;
+      const rawPanX = curNdcX + (p.panX - curNdcX) * r;
+      const rawPanY = curNdcY + (p.panY - curNdcY) * r;
+      const clamped = clampPan(rawPanX, rawPanY, nextZoom);
+      return { ...p, zoom: nextZoom, panX: clamped.panX, panY: clamped.panY };
+    });
   }, []);
 
-  // Deterministic QA & Automation Hook (`window.__LIVE2D_STUDIO__`)
+  // Deterministic QA & Automation Hook
   useEffect(() => {
     (window as unknown as Record<string, unknown>).__LIVE2D_STUDIO__ = {
       setMode: (m: TrackingMode) => setTrackingMode(m),
@@ -915,6 +1216,7 @@ export function App() {
         partCount: manifest?.parts.length ?? 0,
         trackingMode: trackingModeRef.current,
         action: activeActionRef.current,
+        renderOptions: renderOptionsRef.current,
         params: liveParamsRef.current,
       }),
     };
@@ -934,17 +1236,15 @@ export function App() {
   return (
     <main
       ref={stageRef}
-      className={`relative w-full h-full overflow-hidden ${bgClass}`}
+      className={`relative w-full h-full overflow-hidden touch-none ${bgClass}`}
       onPointerMove={handleStagePointerMove}
       onPointerDown={handleStagePointerDown}
       onPointerUp={handleStagePointerUp}
-      onPointerLeave={handleStagePointerUp}
+      onPointerCancel={handleStagePointerUp}
       onWheel={handleStageWheel}
     >
-      {/* Full-Bleed WebGL2 Live2D Canvas */}
-      <canvas ref={canvasRef} className="block w-full h-full cursor-grab active:cursor-grabbing" />
+      <canvas ref={canvasRef} className="block w-full h-full touch-none cursor-grab active:cursor-grabbing" />
 
-      {/* Loading / Error Overlay */}
       {(loading || loadError) && (
         <div className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none">
           <div className="hig-material-elevated px-5 py-3.5 rounded-[18px] flex items-center gap-3 pointer-events-auto">
@@ -956,7 +1256,6 @@ export function App() {
         </div>
       )}
 
-      {/* Desktop Studio Chrome */}
       {!isMobile && (
         <>
           <TopToolbar
@@ -1007,12 +1306,14 @@ export function App() {
             onExportRigJson={handleExportRigJson}
           />
 
-          {/* Bottom-Center Floating Stage Zoom Pill */}
           <div className="fixed bottom-3.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full hig-material">
             <button
               type="button"
               onClick={() =>
-                setRenderOptions((p) => ({ ...p, zoom: Math.max(0.55, +(p.zoom - 0.15).toFixed(2)) }))
+                setRenderOptions((p) => {
+                  const z = clamp(+(p.zoom - 0.18).toFixed(2), 0.55, 4.0);
+                  return { ...p, zoom: z, ...clampPan(p.panX, p.panY, z) };
+                })
               }
               className="md3-interactive w-7 h-7 rounded-full flex items-center justify-center cursor-pointer hover:bg-black/5"
               title={t.zoomOut}
@@ -1025,7 +1326,10 @@ export function App() {
             <button
               type="button"
               onClick={() =>
-                setRenderOptions((p) => ({ ...p, zoom: Math.min(3.4, +(p.zoom + 0.15).toFixed(2)) }))
+                setRenderOptions((p) => {
+                  const z = clamp(+(p.zoom + 0.18).toFixed(2), 0.55, 4.0);
+                  return { ...p, zoom: z, ...clampPan(p.panX, p.panY, z) };
+                })
               }
               className="md3-interactive w-7 h-7 rounded-full flex items-center justify-center cursor-pointer hover:bg-black/5"
               title={t.zoomIn}
@@ -1050,7 +1354,6 @@ export function App() {
         </>
       )}
 
-      {/* Mobile Responsive Chrome */}
       {isMobile && (
         <MobileStudioChrome
           activeCharacterId={activeCharacterId}
@@ -1097,7 +1400,6 @@ export function App() {
         />
       )}
 
-      {/* Ephemeral Toast Notification */}
       {toastMsg && (
         <div className="fixed top-[72px] left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full hig-material-elevated text-[12px] font-medium pointer-events-none">
           {toastMsg}

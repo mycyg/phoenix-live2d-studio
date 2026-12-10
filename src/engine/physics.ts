@@ -89,6 +89,8 @@ export class Live2DPhysicsEngine {
   private prevHipY = 0;
   private prevWingL = 0;
   private prevWingR = 0;
+  private prevForearmL = 0;
+  private prevForearmR = 0;
   private prevGazeX = 0;
   private prevGazeY = 0;
   private prevEyeOpen = 1;
@@ -188,6 +190,8 @@ export class Live2DPhysicsEngine {
       const vhy = (out.ParamHipY - this.prevHipY) / dt;
       const vwl = (out.ParamWingLSpread - this.prevWingL) / dt;
       const vwr = (out.ParamWingRSpread - this.prevWingR) / dt;
+      const vfl = (out.ParamForearmL - this.prevForearmL) / dt;
+      const vfr = (out.ParamForearmR - this.prevForearmR) / dt;
       const vgx = (out.ParamEyeBallX - this.prevGazeX) / dt;
       const vgy = (out.ParamEyeBallY - this.prevGazeY) / dt;
       const avgEyeOpen = (out.ParamEyeLOpen + out.ParamEyeROpen) * 0.5;
@@ -213,7 +217,12 @@ export class Live2DPhysicsEngine {
       const wingBreathBoost = ((out.ParamWingLSpread + out.ParamWingRSpread) * 0.5) * 0.35;
       const featherTarget = (breathCentered * 0.85 + updraft * 0.8 + wingBreathBoost) * featherMult;
       const featherImpulse =
-        (vBreath * 0.42 + vhy * 0.85 + (Math.abs(vwl) + Math.abs(vwr)) * 0.55) * 14 * featherMult;
+        (vBreath * 0.42 +
+          vhy * 0.85 +
+          (Math.abs(vwl) + Math.abs(vwr)) * 0.55 +
+          (Math.abs(vfl) + Math.abs(vfr)) * 0.35) *
+        14 *
+        featherMult;
       const [fb1, fb2, fb3] = this.featherBreathChain.step(
         dt,
         featherTarget,
@@ -230,8 +239,8 @@ export class Live2DPhysicsEngine {
         (breathCentered * 0.28 + out.ParamWingLFlap * 0.45 + breeze2 * 0.9) * featherMult;
       const wingRTarget =
         (breathCentered * 0.28 + out.ParamWingRFlap * 0.45 - breeze2 * 0.9) * featherMult;
-      const wingLImpulse = (-vwl * 1.45 - vhy * 1.15 - vbz * 0.04) * 16 * featherMult;
-      const wingRImpulse = (-vwr * 1.45 - vhy * 1.15 + vbz * 0.04) * 16 * featherMult;
+      const wingLImpulse = (-vwl * 1.45 - vfl * 1.15 - vhy * 1.15 - vbz * 0.04) * 16 * featherMult;
+      const wingRImpulse = (-vwr * 1.45 - vfr * 1.15 - vhy * 1.15 + vbz * 0.04) * 16 * featherMult;
       const [wtL] = this.wingTipLChain.step(dt, wingLTarget, wingLImpulse, kMult * 0.9, dMult * 0.92);
       const [wtR] = this.wingTipRChain.step(dt, wingRTarget, wingRImpulse, kMult * 0.9, dMult * 0.92);
       out.ParamWingTipL = wtL;
@@ -307,7 +316,8 @@ export class Live2DPhysicsEngine {
         (-out.ParamBodyAngleZ / 15) * 0.88 +
         (-out.ParamBodyAngleX / 18) * 0.26 -
         out.ParamHipX * 0.35;
-      const clothImpulse = (-vbx * 0.042 - vbz * 0.055 - vhx * 1.25 - vx * 0.008) * 18 * clothMult;
+      const clothImpulse =
+        (-vbx * 0.042 - vbz * 0.055 - vhx * 1.25 - vx * 0.008 + (vfl - vfr) * 0.25) * 18 * clothMult;
 
       const [, silkTip] = this.silkChain.step(
         dt,
@@ -347,6 +357,8 @@ export class Live2DPhysicsEngine {
     this.prevHipY = out.ParamHipY;
     this.prevWingL = out.ParamWingLSpread;
     this.prevWingR = out.ParamWingRSpread;
+    this.prevForearmL = out.ParamForearmL;
+    this.prevForearmR = out.ParamForearmR;
     this.prevGazeX = out.ParamEyeBallX;
     this.prevGazeY = out.ParamEyeBallY;
     this.prevEyeOpen = (out.ParamEyeLOpen + out.ParamEyeROpen) * 0.5;

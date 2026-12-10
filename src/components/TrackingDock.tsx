@@ -66,9 +66,9 @@ export const TrackingDock: React.FC<TrackingDockProps> = ({
   const { t } = useI18n();
   return (
     <aside className="fixed top-[76px] bottom-3 left-3 z-20 w-[278px] flex flex-col gap-2.5 pointer-events-none">
-      {/* Section 1: 6 Full-Body Wing Motions + 8 Aristocratic Expressions + Vowels */}
-      <section className="pointer-events-auto rounded-[20px] hig-material p-3 flex flex-col gap-2.5 max-h-[52%] overflow-y-auto studio-scroll">
-        {/* 6 Wing & Full-Body Actions */}
+      {/* Section 1: 12 Full-Body Dance & Wing Motions + 8 Aristocratic Expressions + Vowels */}
+      <section className="pointer-events-auto rounded-[20px] hig-material p-3 flex flex-col gap-2.5 max-h-[58%] overflow-y-auto studio-scroll">
+        {/* 12 Wing, Dance & Full-Body Actions */}
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center gap-1.5">
             <Feather className="w-3.5 h-3.5 text-[var(--md-sys-color-secondary)]" />

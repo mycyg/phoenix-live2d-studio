@@ -534,62 +534,66 @@ export class WebcamFaceTracker {
         target.ParamHipX = clamp(relX * 2.8 * bodySens, -1, 1);
         target.ParamHipY = clamp(relY * 2.4 * bodySens, -0.75, 1);
 
-        // --- ARMS -> 2-JOINT ARTICULATED PHOENIX WINGS! ---
-        // Measure arm elevation angle from straight-down resting pose:
-        // dy = elbow.y - shoulder.y (down is +y, up is -y), dx = outward distance from shoulder
+        // --- ARMS -> 3-JOINT ARTICULATED PHOENIX WINGS (Shoulder -> Independent Forearm 小臂 -> Wrist!) ---
         const calcArmWing = (sh: Landmark3D, el: Landmark3D, wr: Landmark3D, sideSign: number) => {
           const elVis = el.visibility ?? 0.8;
-          if (elVis < 0.3) return { spread: 0, flap: 0 };
+          if (elVis < 0.3) return { spread: 0, forearm: 0, flap: 0 };
           const outX = (el.x - sh.x) * sideSign;
           const downY = el.y - sh.y;
-          // Angle from hanging straight down (0) to T-pose (pi/2) to overhead (pi)
-          const elevRad = Math.atan2(Math.max(-0.2, outX), downY);
-          // Rest arm in A-pose is ~0.32 rad; full spread is ~1.55 rad (horizontal / high wing!)
-          const spread = clamp(((elevRad - 0.34) / 1.15) * bodySens, -0.42, 1.45);
+          // Angle from hanging straight down (0) -> T-pose (pi/2) -> overhead stretch (~2.6 rad)
+          const upperRad = Math.atan2(outX, downY);
+          const spread = clamp(((upperRad - 0.34) / 0.98) * bodySens, -0.68, 2.15);
 
-          // Forearm / wrist bend drives Tier 3-4 primary flight feather fan & flap!
+          // True independent Forearm (小臂) elbow angle relative to Upper Arm direction!
           const wrVis = wr.visibility ?? 0.6;
-          let flap = spread * 0.35;
+          let forearm = 0;
+          let flap = spread * 0.28;
           if (wrVis > 0.3) {
-            const foreOut = (wr.x - el.x) * sideSign;
-            const foreUp = el.y - wr.y; // raising hand/wrist upward opens primaries dramatically!
-            flap = clamp((foreUp / shSpan) * 0.85 + (foreOut / shSpan) * 0.28, -1, 1);
+            const foreOutX = (wr.x - el.x) * sideSign;
+            const foreDownY = wr.y - el.y;
+            const foreRad = Math.atan2(foreOutX, foreDownY);
+            // Relative elbow bend: negative = folding inward across chest/face (抱胸/掩面), positive = opening outward/up!
+            let rel = foreRad - upperRad;
+            while (rel > Math.PI) rel -= Math.PI * 2;
+            while (rel < -Math.PI) rel += Math.PI * 2;
+            forearm = clamp((rel / 1.05) * bodySens, -1.45, 1.45);
+            flap = clamp(((-foreDownY) / shSpan) * 0.58 + forearm * 0.32, -1, 1.15);
           }
-          return { spread, flap };
+          return { spread, forearm, flap };
         };
 
-        // Subject left arm is +x in image coords (sideSign=+1), subject right arm is -x (sideSign=-1)
         const armL = calcArmWing(shL, elL, wrL, 1);
         const armR = calcArmWing(shR, elR, wrR, -1);
 
-        // Mirror maps user's physical right arm to viewer-right (character left wing) when mirror=true
         target.ParamWingLSpread = config.mirror ? armR.spread : armL.spread;
         target.ParamWingRSpread = config.mirror ? armL.spread : armR.spread;
+        target.ParamForearmL = config.mirror ? armR.forearm : armL.forearm;
+        target.ParamForearmR = config.mirror ? armL.forearm : armR.forearm;
         target.ParamWingLFlap = config.mirror ? armR.flap : armL.flap;
         target.ParamWingRFlap = config.mirror ? armL.flap : armR.flap;
 
-        // Spreading both wings also dynamically fans the 5-layer flaming tail!
         const avgWing = Math.max(0, (armL.spread + armR.spread) * 0.5);
-        target.ParamTailSpread = clamp(0.15 + avgWing * 0.85, -0.3, 1.35);
+        target.ParamTailSpread = clamp(0.15 + avgWing * 0.72, -0.3, 1.35);
 
-        // --- FULL-BODY LOWER LEGS & KNEES (when visible in full-body webcam framing!) ---
+        // --- FULL-BODY LOWER LEGS, KNEES & SPLITS (一字马 / 蹲下 / 跳起 / 走路) ---
         const calcLeg = (hip: Landmark3D, knee: Landmark3D, ankle: Landmark3D, sideSign: number) => {
           const kVis = knee.visibility ?? 0;
           const hVis = hip.visibility ?? 0;
-          if (kVis < 0.45 || hVis < 0.45) return { swing: 0, bend: 0 };
-          const swing = clamp(((knee.x - hip.x) * sideSign / shSpan) * 1.45 * bodySens, -0.85, 0.85);
+          if (kVis < 0.4 || hVis < 0.4) return { swing: 0, bend: 0 };
+          const legOutX = (knee.x - hip.x) * sideSign;
+          const legDownY = knee.y - hip.y;
+          const hipRad = Math.atan2(legOutX, Math.max(0.02, legDownY));
+          // Supports wide dance stance all the way to full 80-deg splits (一字马)!
+          const swing = clamp((hipRad / 0.92) * bodySens, -0.58, 1.55);
           let bend = 0;
-          if ((ankle.visibility ?? 0) > 0.4) {
-            // Knee bend angle via 2D/3D dot product between thigh and shin
+          if ((ankle.visibility ?? 0) > 0.35) {
             const ux = hip.x - knee.x;
             const uy = hip.y - knee.y;
             const vx = ankle.x - knee.x;
             const vy = ankle.y - knee.y;
-            const uLen = Math.hypot(ux, uy) + 1e-5;
-            const vLen = Math.hypot(vx, vy) + 1e-5;
-            const cosA = clamp((ux * vx + uy * vy) / (uLen * vLen), -1, 1);
-            const deg = Math.acos(cosA) * (180 / Math.PI); // 180 = straight, 90 = bent
-            bend = clamp((170 - deg) / 85, 0, 1);
+            const cosA = clamp((ux * vx + uy * vy) / ((Math.hypot(ux, uy) + 1e-5) * (Math.hypot(vx, vy) + 1e-5)), -1, 1);
+            const deg = Math.acos(cosA) * (180 / Math.PI);
+            bend = clamp((170 - deg) / 82, 0, 1.15);
           }
           return { swing, bend };
         };

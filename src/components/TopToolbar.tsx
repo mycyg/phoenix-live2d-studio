@@ -80,7 +80,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
             {activeCharMeta.studioTitle}
           </span>
           <span className="text-[10px] text-[var(--md-sys-color-on-surface-variant)] font-mono-num">
-            78 Parts · Holistic Mocap · Private Gallery
+            82 Parts · 3-Joint Wings · Private Gallery
           </span>
         </div>
       </div>

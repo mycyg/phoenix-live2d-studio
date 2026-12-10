@@ -424,7 +424,7 @@ export const MobileStudioChrome: React.FC<MobileStudioChromeProps> = ({
                           key={preset.id}
                           type="button"
                           onClick={() => onSelectExpression(preset.id)}
-                          className="h-8.5 px-1.5 rounded-[10px] text-[11.5px] font-medium cursor-pointer truncate"
+                          className="h-8.5 px-1 rounded-[10px] text-[10.5px] font-medium cursor-pointer truncate"
                           style={{
                             background: active
                               ? 'var(--md-sys-color-primary-container)'
