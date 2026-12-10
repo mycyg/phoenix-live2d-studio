@@ -580,162 +580,12 @@
       "wingTier": 0
     },
     {
-      "id": "wing_primary_outer_R",
-      "name": "Primary Flight Feathers Outer R",
-      "nameZh": "外层朱红初级飞羽·右",
-      "group": "wings",
-      "src": "./model/parts/wing_primary_outer_R.png",
-      "zIndex": 21,
-      "pivot": [
-        184.0,
-        733.0
-      ],
-      "bounds": {
-        "x": 16.0,
-        "y": 700.0,
-        "w": 202.67,
-        "h": 745.33
-      },
-      "meshCols": 12,
-      "meshRows": 22,
-      "visible": true,
-      "opacity": 1.0,
-      "parent": "wing_forearm_R",
-      "side": -1,
-      "wingTier": 4
-    },
-    {
-      "id": "wing_primary_outer_L",
-      "name": "Primary Flight Feathers Outer L",
-      "nameZh": "外层朱红初级飞羽·左",
-      "group": "wings",
-      "src": "./model/parts/wing_primary_outer_L.png",
-      "zIndex": 22,
-      "pivot": [
-        824.0,
-        733.0
-      ],
-      "bounds": {
-        "x": 790.67,
-        "y": 700.0,
-        "w": 201.33,
-        "h": 746.67
-      },
-      "meshCols": 12,
-      "meshRows": 22,
-      "visible": true,
-      "opacity": 1.0,
-      "parent": "wing_forearm_L",
-      "side": 1,
-      "wingTier": 4
-    },
-    {
-      "id": "wing_primary_inner_R",
-      "name": "Primary Flight Feathers Inner R",
-      "nameZh": "内层金红初级飞羽·右",
-      "group": "wings",
-      "src": "./model/parts/wing_primary_inner_R.png",
-      "zIndex": 23,
-      "pivot": [
-        184.0,
-        733.0
-      ],
-      "bounds": {
-        "x": 138.67,
-        "y": 700.0,
-        "w": 164.0,
-        "h": 662.67
-      },
-      "meshCols": 12,
-      "meshRows": 20,
-      "visible": true,
-      "opacity": 1.0,
-      "parent": "wing_forearm_R",
-      "side": -1,
-      "wingTier": 3
-    },
-    {
-      "id": "wing_primary_inner_L",
-      "name": "Primary Flight Feathers Inner L",
-      "nameZh": "内层金红初级飞羽·左",
-      "group": "wings",
-      "src": "./model/parts/wing_primary_inner_L.png",
-      "zIndex": 24,
-      "pivot": [
-        824.0,
-        733.0
-      ],
-      "bounds": {
-        "x": 706.67,
-        "y": 700.0,
-        "w": 164.0,
-        "h": 662.67
-      },
-      "meshCols": 12,
-      "meshRows": 20,
-      "visible": true,
-      "opacity": 1.0,
-      "parent": "wing_forearm_L",
-      "side": 1,
-      "wingTier": 3
-    },
-    {
-      "id": "wing_mid_R",
-      "name": "Secondary Wing Fan R",
-      "nameZh": "中层香槟次级飞羽扇·右",
-      "group": "wings",
-      "src": "./model/parts/wing_mid_R.png",
-      "zIndex": 25,
-      "pivot": [
-        341.0,
-        563.0
-      ],
-      "bounds": {
-        "x": 94.67,
-        "y": 574.67,
-        "w": 292.0,
-        "h": 465.33
-      },
-      "meshCols": 14,
-      "meshRows": 18,
-      "visible": true,
-      "opacity": 1.0,
-      "parent": "wing_forearm_R",
-      "side": -1,
-      "wingTier": 2
-    },
-    {
-      "id": "wing_mid_L",
-      "name": "Secondary Wing Fan L",
-      "nameZh": "中层香槟次级飞羽扇·左",
-      "group": "wings",
-      "src": "./model/parts/wing_mid_L.png",
-      "zIndex": 26,
-      "pivot": [
-        667.0,
-        563.0
-      ],
-      "bounds": {
-        "x": 621.33,
-        "y": 574.67,
-        "w": 292.0,
-        "h": 465.33
-      },
-      "meshCols": 14,
-      "meshRows": 18,
-      "visible": true,
-      "opacity": 1.0,
-      "parent": "wing_forearm_L",
-      "side": 1,
-      "wingTier": 2
-    },
-    {
       "id": "leg_R",
       "name": "Articulated Leg & Talon R",
       "nameZh": "独立长腿与金鳞禽爪·右",
       "group": "body",
       "src": "./model/parts/leg_R.png",
-      "zIndex": 27,
+      "zIndex": 21,
       "pivot": [
         452.0,
         765.0
@@ -761,7 +611,7 @@
       "nameZh": "独立长腿与金鳞禽爪·左",
       "group": "body",
       "src": "./model/parts/leg_L.png",
-      "zIndex": 28,
+      "zIndex": 22,
       "pivot": [
         556.0,
         765.0
@@ -787,7 +637,7 @@
       "nameZh": "冷白瓷肌躯干与脖颈",
       "group": "body",
       "src": "./model/parts/torso_inner.png",
-      "zIndex": 29,
+      "zIndex": 23,
       "pivot": [
         504.0,
         770.0
@@ -811,7 +661,7 @@
       "nameZh": "上臂与无缝圆肩·右",
       "group": "wings",
       "src": "./model/parts/wing_arm_upper_R.png",
-      "zIndex": 30,
+      "zIndex": 24,
       "pivot": [
         412.0,
         386.0
@@ -836,7 +686,7 @@
       "nameZh": "上臂与无缝圆肩·左",
       "group": "wings",
       "src": "./model/parts/wing_arm_upper_L.png",
-      "zIndex": 31,
+      "zIndex": 25,
       "pivot": [
         596.0,
         386.0
@@ -856,62 +706,12 @@
       "wingTier": 1
     },
     {
-      "id": "wing_forearm_R",
-      "name": "Forearm Coverts & Alula Claw R",
-      "nameZh": "独立小臂覆羽与金腕爪·右",
-      "group": "wings",
-      "src": "./model/parts/wing_forearm_R.png",
-      "zIndex": 32,
-      "pivot": [
-        341.0,
-        563.0
-      ],
-      "bounds": {
-        "x": 85.33,
-        "y": 520.0,
-        "w": 297.33,
-        "h": 498.67
-      },
-      "meshCols": 14,
-      "meshRows": 18,
-      "visible": true,
-      "opacity": 1.0,
-      "parent": "wing_arm_upper_R",
-      "side": -1,
-      "wingTier": 15
-    },
-    {
-      "id": "wing_forearm_L",
-      "name": "Forearm Coverts & Alula Claw L",
-      "nameZh": "独立小臂覆羽与金腕爪·左",
-      "group": "wings",
-      "src": "./model/parts/wing_forearm_L.png",
-      "zIndex": 33,
-      "pivot": [
-        667.0,
-        563.0
-      ],
-      "bounds": {
-        "x": 625.33,
-        "y": 520.0,
-        "w": 297.33,
-        "h": 498.67
-      },
-      "meshCols": 14,
-      "meshRows": 18,
-      "visible": true,
-      "opacity": 1.0,
-      "parent": "wing_arm_upper_L",
-      "side": 1,
-      "wingTier": 15
-    },
-    {
       "id": "feather_hip_inner_R",
       "name": "Hip Feather Plume Inner R",
       "nameZh": "外胯内层飞羽·右",
       "group": "feathers",
       "src": "./model/parts/feather_hip_inner_R.png",
-      "zIndex": 34,
+      "zIndex": 26,
       "pivot": [
         398.0,
         680.0
@@ -936,7 +736,7 @@
       "nameZh": "外胯内层飞羽·左",
       "group": "feathers",
       "src": "./model/parts/feather_hip_inner_L.png",
-      "zIndex": 35,
+      "zIndex": 27,
       "pivot": [
         610.0,
         680.0
@@ -961,7 +761,7 @@
       "nameZh": "外胯外层飞羽·右",
       "group": "feathers",
       "src": "./model/parts/feather_hip_outer_R.png",
-      "zIndex": 36,
+      "zIndex": 28,
       "pivot": [
         382.0,
         665.0
@@ -986,7 +786,7 @@
       "nameZh": "外胯外层飞羽·左",
       "group": "feathers",
       "src": "./model/parts/feather_hip_outer_L.png",
-      "zIndex": 37,
+      "zIndex": 29,
       "pivot": [
         626.0,
         665.0
@@ -1011,7 +811,7 @@
       "nameZh": "胯部 V 形羽冠",
       "group": "feathers",
       "src": "./model/parts/feather_pelvis_center.png",
-      "zIndex": 38,
+      "zIndex": 30,
       "pivot": [
         504.0,
         745.0
@@ -1036,7 +836,7 @@
       "nameZh": "腰侧绒羽簇·右",
       "group": "feathers",
       "src": "./model/parts/feather_flank_R.png",
-      "zIndex": 39,
+      "zIndex": 31,
       "pivot": [
         428.0,
         560.0
@@ -1061,7 +861,7 @@
       "nameZh": "腰侧绒羽簇·左",
       "group": "feathers",
       "src": "./model/parts/feather_flank_L.png",
-      "zIndex": 40,
+      "zIndex": 32,
       "pivot": [
         580.0,
         560.0
@@ -1086,7 +886,7 @@
       "nameZh": "胸羽簇·右",
       "group": "feathers",
       "src": "./model/parts/feather_bust_R.png",
-      "zIndex": 41,
+      "zIndex": 33,
       "pivot": [
         448.0,
         445.0
@@ -1111,7 +911,7 @@
       "nameZh": "胸羽簇·左",
       "group": "feathers",
       "src": "./model/parts/feather_bust_L.png",
-      "zIndex": 42,
+      "zIndex": 34,
       "pivot": [
         560.0,
         445.0
@@ -1131,60 +931,12 @@
       "featherTier": 2
     },
     {
-      "id": "silk_front_R",
-      "name": "Front Champagne Silk Loop R",
-      "nameZh": "肘部香槟绸环·右",
-      "group": "accessory",
-      "src": "./model/parts/silk_front_R.png",
-      "zIndex": 43,
-      "pivot": [
-        341.0,
-        563.0
-      ],
-      "bounds": {
-        "x": 253.33,
-        "y": 469.33,
-        "w": 185.33,
-        "h": 258.67
-      },
-      "meshCols": 10,
-      "meshRows": 12,
-      "visible": true,
-      "opacity": 0.9,
-      "parent": "wing_arm_upper_R",
-      "side": -1
-    },
-    {
-      "id": "silk_front_L",
-      "name": "Front Champagne Silk Loop L",
-      "nameZh": "肘部香槟绸环·左",
-      "group": "accessory",
-      "src": "./model/parts/silk_front_L.png",
-      "zIndex": 44,
-      "pivot": [
-        667.0,
-        563.0
-      ],
-      "bounds": {
-        "x": 569.33,
-        "y": 469.33,
-        "w": 184.0,
-        "h": 260.0
-      },
-      "meshCols": 10,
-      "meshRows": 12,
-      "visible": true,
-      "opacity": 0.9,
-      "parent": "wing_arm_upper_L",
-      "side": 1
-    },
-    {
       "id": "gold_chain_leg_R",
       "name": "Gold Filigree Leg Chain R",
       "nameZh": "垂坠腿部细金链·右",
       "group": "accessory",
       "src": "./model/parts/gold_chain_leg_R.png",
-      "zIndex": 45,
+      "zIndex": 35,
       "pivot": [
         382.0,
         700.0
@@ -1209,7 +961,7 @@
       "nameZh": "垂坠腿部细金链·左",
       "group": "accessory",
       "src": "./model/parts/gold_chain_leg_L.png",
-      "zIndex": 46,
+      "zIndex": 36,
       "pivot": [
         626.0,
         700.0
@@ -1229,29 +981,252 @@
       "shader": "gold"
     },
     {
-      "id": "gold_chain_wing_R",
-      "name": "Gold Filigree Wing Chain R",
-      "nameZh": "翼间垂坠细金链·右",
-      "group": "accessory",
-      "src": "./model/parts/gold_chain_wing_R.png",
-      "zIndex": 47,
+      "id": "wing_primary_outer_L",
+      "name": "Primary Flight Feathers Outer L",
+      "nameZh": "外层朱红初级飞羽·左",
+      "group": "wings",
+      "src": "./model/parts/wing_primary_outer_L.png",
+      "zIndex": 37,
       "pivot": [
-        382.0,
-        520.0
+        824.0,
+        733.0
       ],
       "bounds": {
-        "x": 138.67,
-        "y": 474.67,
-        "w": 289.33,
-        "h": 361.33
+        "x": 790.67,
+        "y": 700.0,
+        "w": 201.33,
+        "h": 746.67
       },
-      "meshCols": 16,
-      "meshRows": 14,
+      "meshCols": 12,
+      "meshRows": 22,
+      "visible": true,
+      "opacity": 1.0,
+      "parent": "wing_forearm_L",
+      "side": 1,
+      "wingTier": 4
+    },
+    {
+      "id": "wing_primary_inner_L",
+      "name": "Primary Flight Feathers Inner L",
+      "nameZh": "内层金红初级飞羽·左",
+      "group": "wings",
+      "src": "./model/parts/wing_primary_inner_L.png",
+      "zIndex": 38,
+      "pivot": [
+        824.0,
+        733.0
+      ],
+      "bounds": {
+        "x": 706.67,
+        "y": 700.0,
+        "w": 164.0,
+        "h": 662.67
+      },
+      "meshCols": 12,
+      "meshRows": 20,
+      "visible": true,
+      "opacity": 1.0,
+      "parent": "wing_forearm_L",
+      "side": 1,
+      "wingTier": 3
+    },
+    {
+      "id": "wing_mid_L",
+      "name": "Secondary Wing Fan L",
+      "nameZh": "中层香槟次级飞羽扇·左",
+      "group": "wings",
+      "src": "./model/parts/wing_mid_L.png",
+      "zIndex": 39,
+      "pivot": [
+        667.0,
+        563.0
+      ],
+      "bounds": {
+        "x": 624.0,
+        "y": 590.67,
+        "w": 289.33,
+        "h": 449.33
+      },
+      "meshCols": 14,
+      "meshRows": 18,
+      "visible": true,
+      "opacity": 1.0,
+      "parent": "wing_forearm_L",
+      "side": 1,
+      "wingTier": 2
+    },
+    {
+      "id": "wing_forearm_L",
+      "name": "Forearm Coverts & Alula Claw L",
+      "nameZh": "独立小臂覆羽与金腕爪·左",
+      "group": "wings",
+      "src": "./model/parts/wing_forearm_L.png",
+      "zIndex": 40,
+      "pivot": [
+        667.0,
+        563.0
+      ],
+      "bounds": {
+        "x": 625.33,
+        "y": 520.0,
+        "w": 297.33,
+        "h": 498.67
+      },
+      "meshCols": 14,
+      "meshRows": 18,
+      "visible": true,
+      "opacity": 1.0,
+      "parent": "wing_arm_upper_L",
+      "side": 1,
+      "wingTier": 15
+    },
+    {
+      "id": "silk_front_L",
+      "name": "Front Champagne Silk Loop L",
+      "nameZh": "肘部香槟绸环·左",
+      "group": "accessory",
+      "src": "./model/parts/silk_front_L.png",
+      "zIndex": 41,
+      "pivot": [
+        667.0,
+        563.0
+      ],
+      "bounds": {
+        "x": 569.33,
+        "y": 469.33,
+        "w": 184.0,
+        "h": 260.0
+      },
+      "meshCols": 10,
+      "meshRows": 12,
+      "visible": true,
+      "opacity": 0.9,
+      "parent": "wing_arm_upper_L",
+      "side": 1
+    },
+    {
+      "id": "wing_primary_outer_R",
+      "name": "Primary Flight Feathers Outer R",
+      "nameZh": "外层朱红初级飞羽·右",
+      "group": "wings",
+      "src": "./model/parts/wing_primary_outer_R.png",
+      "zIndex": 42,
+      "pivot": [
+        184.0,
+        733.0
+      ],
+      "bounds": {
+        "x": 16.0,
+        "y": 700.0,
+        "w": 202.67,
+        "h": 745.33
+      },
+      "meshCols": 12,
+      "meshRows": 22,
       "visible": true,
       "opacity": 1.0,
       "parent": "wing_forearm_R",
       "side": -1,
-      "shader": "gold"
+      "wingTier": 4
+    },
+    {
+      "id": "wing_primary_inner_R",
+      "name": "Primary Flight Feathers Inner R",
+      "nameZh": "内层金红初级飞羽·右",
+      "group": "wings",
+      "src": "./model/parts/wing_primary_inner_R.png",
+      "zIndex": 43,
+      "pivot": [
+        184.0,
+        733.0
+      ],
+      "bounds": {
+        "x": 138.67,
+        "y": 700.0,
+        "w": 164.0,
+        "h": 662.67
+      },
+      "meshCols": 12,
+      "meshRows": 20,
+      "visible": true,
+      "opacity": 1.0,
+      "parent": "wing_forearm_R",
+      "side": -1,
+      "wingTier": 3
+    },
+    {
+      "id": "wing_mid_R",
+      "name": "Secondary Wing Fan R",
+      "nameZh": "中层香槟次级飞羽扇·右",
+      "group": "wings",
+      "src": "./model/parts/wing_mid_R.png",
+      "zIndex": 44,
+      "pivot": [
+        341.0,
+        563.0
+      ],
+      "bounds": {
+        "x": 94.67,
+        "y": 590.67,
+        "w": 289.33,
+        "h": 449.33
+      },
+      "meshCols": 14,
+      "meshRows": 18,
+      "visible": true,
+      "opacity": 1.0,
+      "parent": "wing_forearm_R",
+      "side": -1,
+      "wingTier": 2
+    },
+    {
+      "id": "wing_forearm_R",
+      "name": "Forearm Coverts & Alula Claw R",
+      "nameZh": "独立小臂覆羽与金腕爪·右",
+      "group": "wings",
+      "src": "./model/parts/wing_forearm_R.png",
+      "zIndex": 45,
+      "pivot": [
+        341.0,
+        563.0
+      ],
+      "bounds": {
+        "x": 85.33,
+        "y": 520.0,
+        "w": 297.33,
+        "h": 498.67
+      },
+      "meshCols": 14,
+      "meshRows": 18,
+      "visible": true,
+      "opacity": 1.0,
+      "parent": "wing_arm_upper_R",
+      "side": -1,
+      "wingTier": 15
+    },
+    {
+      "id": "silk_front_R",
+      "name": "Front Champagne Silk Loop R",
+      "nameZh": "肘部香槟绸环·右",
+      "group": "accessory",
+      "src": "./model/parts/silk_front_R.png",
+      "zIndex": 46,
+      "pivot": [
+        341.0,
+        563.0
+      ],
+      "bounds": {
+        "x": 253.33,
+        "y": 469.33,
+        "w": 185.33,
+        "h": 258.67
+      },
+      "meshCols": 10,
+      "meshRows": 12,
+      "visible": true,
+      "opacity": 0.9,
+      "parent": "wing_arm_upper_R",
+      "side": -1
     },
     {
       "id": "gold_chain_wing_L",
@@ -1259,7 +1234,7 @@
       "nameZh": "翼间垂坠细金链·左",
       "group": "accessory",
       "src": "./model/parts/gold_chain_wing_L.png",
-      "zIndex": 48,
+      "zIndex": 47,
       "pivot": [
         626.0,
         520.0
@@ -1276,6 +1251,31 @@
       "opacity": 1.0,
       "parent": "wing_forearm_L",
       "side": 1,
+      "shader": "gold"
+    },
+    {
+      "id": "gold_chain_wing_R",
+      "name": "Gold Filigree Wing Chain R",
+      "nameZh": "翼间垂坠细金链·右",
+      "group": "accessory",
+      "src": "./model/parts/gold_chain_wing_R.png",
+      "zIndex": 48,
+      "pivot": [
+        382.0,
+        520.0
+      ],
+      "bounds": {
+        "x": 138.67,
+        "y": 474.67,
+        "w": 289.33,
+        "h": 361.33
+      },
+      "meshCols": 16,
+      "meshRows": 14,
+      "visible": true,
+      "opacity": 1.0,
+      "parent": "wing_forearm_R",
+      "side": -1,
       "shader": "gold"
     },
     {

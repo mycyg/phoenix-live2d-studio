@@ -219,6 +219,9 @@ export class Live2DWebGLRenderer {
   private manifest: RigManifest | null = null;
   private anchors: RigAnchors = DEFAULT_ANCHORS;
   private startMs = performance.now();
+  // Stateful hysteresis flags for chest/face-crossing forearm elevation (mathematically eliminates Z-flicker!)
+  private wingFrontL = false;
+  private wingFrontR = false;
 
   private uCanvasSize: WebGLUniformLocation | null;
   private uViewportSize: WebGLUniformLocation | null;
@@ -386,12 +389,13 @@ export class Live2DWebGLRenderer {
   }
 
   /**
-   * Live2D Cubism-style Dynamic DrawOrder!
-   * When a forearm folds inward across the chest or face (抱胸 / 手挡在面前 / 掩面),
-   * smoothly elevate that side's forearm + wing fan + elbow silk + wing chain IN FRONT of
-   * chest feathers, side hair & face (with R slightly above L so crossed arms layer cleanly!).
+   * Live2D Cubism-style Hysteresis Dynamic DrawOrder!
+   * - All wing feather layers (`Z24..33`) ALWAYS sit permanently ABOVE `leg_R/L` (`Z21..22`) -> ZERO leg-wing flicker!
+   * - Only when a forearm genuinely folds deeply across the chest/face (`< -0.78`, exit `> -0.58` hysteresis deadband)
+   *   do that side's forearm + wing fan + elbow silk elevate cleanly IN FRONT of bust feathers, side hair & face!
+   * - `gold_chain_wing` stays at torso level (`Z47..48`) so crossed arms naturally cover chest chains without line clutter!
    */
-  private getEffectiveZ(meta: Live2DPartMeta, p: ParamValues): number {
+  private getEffectiveZ(meta: Live2DPartMeta): number {
     const id = meta.id;
     const z = meta.zIndex;
 
@@ -399,17 +403,14 @@ export class Live2DWebGLRenderer {
       id.startsWith('wing_forearm_') ||
       id.startsWith('wing_mid_') ||
       id.startsWith('wing_primary_') ||
-      id.startsWith('silk_front_') ||
-      id.startsWith('gold_chain_wing_');
+      id.startsWith('silk_front_');
 
     if (isWingFrontGroup) {
       const isLeft = id.endsWith('_L');
-      const forearmVal = isLeft ? p.ParamForearmL : p.ParamForearmR;
-      // Negative ParamForearm = folding forearm inward across chest / up in front of face!
-      if (forearmVal < -0.22) {
-        // Viewer-left (R) sits at +115, Viewer-right (L) sits at +95 so crossed arms never z-fight!
-        const sideBoost = isLeft ? 95 : 115;
-        return z + sideBoost;
+      const elevated = isLeft ? this.wingFrontL : this.wingFrontR;
+      if (elevated) {
+        // Viewer-right (L) sits at +75 (Z99..119), Viewer-left (R) sits at +105 (Z129..148) -> strictly non-interleaving!
+        return z + (isLeft ? 75 : 105);
       }
     }
     return z;
@@ -417,6 +418,14 @@ export class Live2DWebGLRenderer {
 
   public render(params: ParamValues, options: RenderOptions): void {
     if (!this.manifest || this.parts.length === 0) return;
+
+    // Update hysteresis face-shield elevation flags once per frame:
+    // Because BOTH atomic wing blocks (Z37..46) are ALREADY permanently above legs, hips, torso & bust feathers,
+    // elevation ONLY engages when deeply shielding the face/front hair (< -1.05, exit > -0.82) -> ZERO Z-flicker!
+    if (params.ParamForearmL < -1.05) this.wingFrontL = true;
+    else if (params.ParamForearmL > -0.82) this.wingFrontL = false;
+    if (params.ParamForearmR < -1.05) this.wingFrontR = true;
+    else if (params.ParamForearmR > -0.82) this.wingFrontR = false;
 
     const gl = this.gl;
     const w = this.canvas.width;
@@ -445,9 +454,9 @@ export class Live2DWebGLRenderer {
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, part.deformedPositions);
     }
 
-    // 2. Dynamically Z-sort for authentic front-of-chest / front-of-face arm crossing!
+    // 2. Dynamically Z-sort with hysteresis for flicker-free front-of-chest / front-of-face arm crossing!
     const drawOrder = [...this.parts].sort(
-      (a, b) => this.getEffectiveZ(a.meta, params) - this.getEffectiveZ(b.meta, params)
+      (a, b) => this.getEffectiveZ(a.meta) - this.getEffectiveZ(b.meta)
     );
 
     for (const part of drawOrder) {
@@ -492,8 +501,8 @@ export class Live2DWebGLRenderer {
       this.drawPartMesh(part, effOpacity, flameGlow, goldGlint, cheekBlush, sparkleBoost, 0);
     }
 
-    // 3. Subtle Anime "透眉 & 透金睫" ONLY when forearms are not shielding the face
-    const faceShielded = params.ParamForearmL < -0.55 || params.ParamForearmR < -0.55;
+    // 3. Subtle Anime "透眉 & 透金睫" ONLY when forearms are not elevated in front of chest/face
+    const faceShielded = this.wingFrontL || this.wingFrontR;
     if (!faceShielded) {
       const translucentIds = [
         'brow_L', 'brow_R',
@@ -834,22 +843,26 @@ export class Live2DWebGLRenderer {
           const shinCounterDeg = side * (hipOutDeg * 1.03) * shinT;
           [lx, ly] = rotate2D(lx, ly, hipJ.x, kneePivotY, shinCounterDeg * DEG2RAD);
         } else if (effKnee > 0.005 && splitFactor < 0.5) {
-          // Walking / jumping / hovering non-colliding knee tuck & pointe talon!
-          const kBlend = smoothstep(kneeY - 55, kneeY + 85, ly);
-          const shinAngle = -side * effKnee * 10.5 * kBlend * DEG2RAD;
+          // Graceful runway / airborne knee lift & sleek inward-tapered shin tuck (ZERO duck-footed 外八字!)
+          const kBlend = smoothstep(kneeY - 60, kneeY + 80, ly);
+          const shinAngle = side * effKnee * 4.2 * kBlend * DEG2RAD; // +side = gently INWARD toward catwalk centerline!
           [lx, ly] = rotate2D(lx, ly, hipJ.x, kneeY, shinAngle);
-          ly -= effKnee * 42.0 * kBlend;
-          lx += side * effKnee * 14.0 * kBlend;
+          // Smooth upward perspective lift of stepping thigh/shin + subtle 3D step-forward scale
+          const thighLift = smoothstep(hipJ.y + 40, kneeY, y0);
+          ly -= effKnee * (14.0 * thighLift + 32.0 * kBlend);
+          lx -= side * effKnee * 5.0 * kBlend;
+          const stepScale = 1 + effKnee * 0.026 * smoothstep(hipJ.y + 30, ankleY, y0);
+          lx = hipJ.x + (lx - hipJ.x) * stepScale;
           const talonT = smoothstep(ankleY - 40, 1740, y0);
-          ly += (hoverFactor + effKnee * 0.4) * talonT * 10.0;
+          ly += (hoverFactor + effKnee * 0.45) * talonT * 9.0;
         }
 
-        // Rotate full leg cleanly from borderless rounded hip ball-joint socket
+        // Rotate full leg cleanly from seamless porcelain hip ball-joint dome
         let [hx, hy] = rotate2D(lx, ly, hipJ.x, hipJ.y, hipRotRad);
-        // Snugly tuck rounded hip cap behind feather_pelvis_center during full horizontal splits (一字马!)
+        // Gently nest rounded hip dome behind feather_pelvis_center during full 155° splits (一字马!)
         if (splitFactor > 0.01) {
-          hx -= side * splitFactor * 8.0;
-          hy -= splitFactor * 12.0;
+          hx -= side * splitFactor * 5.0;
+          hy -= splitFactor * 7.0;
         }
         const [px, py] = applyPelvis(hx, hy);
         out[i * 2] = px;

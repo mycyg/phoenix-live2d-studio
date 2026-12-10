@@ -102,30 +102,31 @@ function evaluateActionMotion(action: ActionMotionId, t: number): Partial<ParamV
   }
 
   if (action === 'walk') {
-    // Graceful runway / celestial avian walk cycle: hip figure-8, alternating leg stride & knee lift, counter-swinging forearms!
-    const w = t * 3.2;
+    // Graceful narrow runway catwalk walk (优雅一字步 — ZERO duck-footed 外八字!):
+    // Weight shifts smoothly over the planted straight leg while the stepping knee lifts cleanly forward along centerline!
+    const w = t * 3.1;
     const s = Math.sin(w);
     const stepL = Math.max(0, s);
     const stepR = Math.max(0, -s);
     const bounce = Math.abs(Math.cos(w));
     return {
-      ParamHipX: s * 0.16,
-      ParamHipY: -0.04 + bounce * 0.09,
-      ParamBodyAngleX: -s * 8.5,
-      ParamBodyAngleZ: s * 4.2,
-      ParamAngleX: s * 5,
-      ParamAngleZ: -s * 3.5,
-      ParamLegL: stepL * 0.24 - stepR * 0.08,
-      ParamLegR: stepR * 0.24 - stepL * 0.08,
-      ParamKneeL: stepL * 0.48,
-      ParamKneeR: stepR * 0.48,
-      ParamWingLSpread: 0.08 - s * 0.12,
-      ParamWingRSpread: 0.08 + s * 0.12,
-      ParamForearmL: -s * 0.24,
-      ParamForearmR: s * 0.24,
-      ParamWingLFlap: -s * 0.18,
-      ParamWingRFlap: s * 0.18,
-      ParamTailSpread: 0.24 + bounce * 0.12,
+      ParamHipX: s * 0.13,
+      ParamHipY: -0.02 + bounce * 0.075,
+      ParamBodyAngleX: -s * 7.5,
+      ParamBodyAngleZ: s * 3.6,
+      ParamAngleX: s * 4.5,
+      ParamAngleZ: -s * 3.0,
+      ParamLegL: -stepL * 0.045 - stepR * 0.015,
+      ParamLegR: -stepR * 0.045 - stepL * 0.015,
+      ParamKneeL: stepL * 0.56,
+      ParamKneeR: stepR * 0.56,
+      ParamWingLSpread: 0.06 - s * 0.09,
+      ParamWingRSpread: 0.06 + s * 0.09,
+      ParamForearmL: -s * 0.22,
+      ParamForearmR: s * 0.22,
+      ParamWingLFlap: -s * 0.16,
+      ParamWingRFlap: s * 0.16,
+      ParamTailSpread: 0.22 + bounce * 0.10,
     };
   }
 
