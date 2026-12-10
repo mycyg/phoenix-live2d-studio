@@ -1,0 +1,1989 @@
+{
+  "modelName": "白凰 · Celestial Phoenix",
+  "version": "3.0-flagship-78parts",
+  "canvasWidth": 1008,
+  "canvasHeight": 1792,
+  "headPivot": [
+    504.0,
+    265.0
+  ],
+  "neckPivot": [
+    504.0,
+    325.0
+  ],
+  "eyeLCenter": [
+    540.0,
+    210.0
+  ],
+  "eyeRCenter": [
+    468.0,
+    210.0
+  ],
+  "mouthCenter": [
+    504.0,
+    257.0
+  ],
+  "anchors": {
+    "headCenter": {
+      "x": 504.0,
+      "y": 265.0
+    },
+    "neckPivot": {
+      "x": 504.0,
+      "y": 325.0
+    },
+    "hipPivot": {
+      "x": 504.0,
+      "y": 770.0
+    },
+    "shoulderR": {
+      "x": 386.0,
+      "y": 378.0
+    },
+    "shoulderL": {
+      "x": 622.0,
+      "y": 378.0
+    },
+    "wristR": {
+      "x": 196.0,
+      "y": 718.0
+    },
+    "wristL": {
+      "x": 812.0,
+      "y": 718.0
+    },
+    "hipLegR": {
+      "x": 452.0,
+      "y": 765.0
+    },
+    "hipLegL": {
+      "x": 556.0,
+      "y": 765.0
+    },
+    "tailRoot": {
+      "x": 504.0,
+      "y": 765.0
+    },
+    "laceAnchor": {
+      "x": 424.0,
+      "y": 178.0
+    },
+    "eyeCenterR": {
+      "x": 468.0,
+      "y": 210.0
+    },
+    "eyeCenterL": {
+      "x": 540.0,
+      "y": 210.0
+    }
+  },
+  "parts": [
+    {
+      "id": "tail_flame_lower_R",
+      "name": "Tail Flame Lower R",
+      "nameZh": "尾羽流火·右下",
+      "group": "accessory",
+      "src": "./model/parts/tail_flame_lower_R.png",
+      "zIndex": 1,
+      "pivot": [
+        310.0,
+        1540.0
+      ],
+      "bounds": {
+        "x": 26.67,
+        "y": 1532.0,
+        "w": 482.67,
+        "h": 114.67
+      },
+      "meshCols": 14,
+      "meshRows": 8,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "shader": "flame",
+      "parent": "tail_outer_R"
+    },
+    {
+      "id": "tail_flame_lower_L",
+      "name": "Tail Flame Lower L",
+      "nameZh": "尾羽流火·左下",
+      "group": "accessory",
+      "src": "./model/parts/tail_flame_lower_L.png",
+      "zIndex": 2,
+      "pivot": [
+        698.0,
+        1540.0
+      ],
+      "bounds": {
+        "x": 498.67,
+        "y": 1532.0,
+        "w": 481.33,
+        "h": 113.33
+      },
+      "meshCols": 14,
+      "meshRows": 8,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "shader": "flame",
+      "parent": "tail_outer_L"
+    },
+    {
+      "id": "tail_flame_upper_R",
+      "name": "Tail Flame Upper R",
+      "nameZh": "尾羽流火·右翼火",
+      "group": "accessory",
+      "src": "./model/parts/tail_flame_upper_R.png",
+      "zIndex": 3,
+      "pivot": [
+        270.0,
+        1410.0
+      ],
+      "bounds": {
+        "x": 93.33,
+        "y": 1368.0,
+        "w": 348.0,
+        "h": 174.67
+      },
+      "meshCols": 8,
+      "meshRows": 10,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "shader": "flame",
+      "parent": "tail_outer_R"
+    },
+    {
+      "id": "tail_flame_upper_L",
+      "name": "Tail Flame Upper L",
+      "nameZh": "尾羽流火·左翼火",
+      "group": "accessory",
+      "src": "./model/parts/tail_flame_upper_L.png",
+      "zIndex": 4,
+      "pivot": [
+        738.0,
+        1410.0
+      ],
+      "bounds": {
+        "x": 566.67,
+        "y": 1368.0,
+        "w": 398.67,
+        "h": 174.67
+      },
+      "meshCols": 8,
+      "meshRows": 10,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "shader": "flame",
+      "parent": "tail_outer_L"
+    },
+    {
+      "id": "tail_outer_R",
+      "name": "Outer Tail Plumes R",
+      "nameZh": "外层流金尾羽·右",
+      "group": "wings",
+      "src": "./model/parts/tail_outer_R.png",
+      "zIndex": 5,
+      "pivot": [
+        470.0,
+        960.0
+      ],
+      "bounds": {
+        "x": 40.0,
+        "y": 958.67,
+        "w": 409.33,
+        "h": 686.67
+      },
+      "meshCols": 12,
+      "meshRows": 20,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "featherTier": 3,
+      "parent": "pelvis"
+    },
+    {
+      "id": "tail_outer_L",
+      "name": "Outer Tail Plumes L",
+      "nameZh": "外层流金尾羽·左",
+      "group": "wings",
+      "src": "./model/parts/tail_outer_L.png",
+      "zIndex": 6,
+      "pivot": [
+        538.0,
+        960.0
+      ],
+      "bounds": {
+        "x": 558.67,
+        "y": 960.0,
+        "w": 409.33,
+        "h": 685.33
+      },
+      "meshCols": 12,
+      "meshRows": 20,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "featherTier": 3,
+      "parent": "pelvis"
+    },
+    {
+      "id": "tail_inner_R",
+      "name": "Inner Tail Plumes R",
+      "nameZh": "中层香槟尾羽·右",
+      "group": "wings",
+      "src": "./model/parts/tail_inner_R.png",
+      "zIndex": 7,
+      "pivot": [
+        482.0,
+        775.0
+      ],
+      "bounds": {
+        "x": 89.33,
+        "y": 748.0,
+        "w": 405.33,
+        "h": 897.33
+      },
+      "meshCols": 10,
+      "meshRows": 22,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "featherTier": 2,
+      "parent": "pelvis"
+    },
+    {
+      "id": "tail_inner_L",
+      "name": "Inner Tail Plumes L",
+      "nameZh": "中层香槟尾羽·左",
+      "group": "wings",
+      "src": "./model/parts/tail_inner_L.png",
+      "zIndex": 8,
+      "pivot": [
+        526.0,
+        775.0
+      ],
+      "bounds": {
+        "x": 514.67,
+        "y": 748.0,
+        "w": 402.67,
+        "h": 897.33
+      },
+      "meshCols": 10,
+      "meshRows": 22,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "featherTier": 2,
+      "parent": "pelvis"
+    },
+    {
+      "id": "tail_center",
+      "name": "Center Tail Plumes",
+      "nameZh": "中轴垂坠尾羽",
+      "group": "wings",
+      "src": "./model/parts/tail_center.png",
+      "zIndex": 9,
+      "pivot": [
+        504.0,
+        765.0
+      ],
+      "bounds": {
+        "x": 312.0,
+        "y": 748.0,
+        "w": 385.33,
+        "h": 873.33
+      },
+      "meshCols": 10,
+      "meshRows": 22,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 0,
+      "featherTier": 1,
+      "parent": "pelvis"
+    },
+    {
+      "id": "hair_back_R",
+      "name": "Back Hair Curtain R",
+      "nameZh": "长后发·右帘",
+      "group": "hair",
+      "src": "./model/parts/hair_back_R.png",
+      "zIndex": 10,
+      "pivot": [
+        440.0,
+        155.0
+      ],
+      "bounds": {
+        "x": 185.48,
+        "y": 135.23,
+        "w": 252.59,
+        "h": 594.58
+      },
+      "meshCols": 10,
+      "meshRows": 22,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "parent": "head"
+    },
+    {
+      "id": "hair_back_L",
+      "name": "Back Hair Curtain L",
+      "nameZh": "长后发·左帘",
+      "group": "hair",
+      "src": "./model/parts/hair_back_L.png",
+      "zIndex": 11,
+      "pivot": [
+        568.0,
+        155.0
+      ],
+      "bounds": {
+        "x": 570.67,
+        "y": 135.23,
+        "w": 231.11,
+        "h": 594.58
+      },
+      "meshCols": 10,
+      "meshRows": 22,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "parent": "head"
+    },
+    {
+      "id": "hair_back_center",
+      "name": "Back Hair Center",
+      "nameZh": "长后发·中幕",
+      "group": "hair",
+      "src": "./model/parts/hair_back_center.png",
+      "zIndex": 12,
+      "pivot": [
+        504.0,
+        150.0
+      ],
+      "bounds": {
+        "x": 315.11,
+        "y": 79.69,
+        "w": 378.52,
+        "h": 648.64
+      },
+      "meshCols": 12,
+      "meshRows": 22,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 0,
+      "parent": "head"
+    },
+    {
+      "id": "lace_ribbon_lower",
+      "name": "Eyelet Lace Ribbon Lower",
+      "nameZh": "镂空蕾丝发带·下飘带",
+      "group": "accessory",
+      "src": "./model/parts/lace_ribbon_lower.png",
+      "zIndex": 13,
+      "pivot": [
+        424.0,
+        178.0
+      ],
+      "bounds": {
+        "x": 42.67,
+        "y": 164.0,
+        "w": 425.33,
+        "h": 664.0
+      },
+      "meshCols": 14,
+      "meshRows": 16,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "parent": "head",
+      "phase": 0.35
+    },
+    {
+      "id": "lace_ribbon_upper",
+      "name": "Eyelet Lace Ribbon Upper",
+      "nameZh": "镂空蕾丝发带·上飘带",
+      "group": "accessory",
+      "src": "./model/parts/lace_ribbon_upper.png",
+      "zIndex": 14,
+      "pivot": [
+        424.0,
+        178.0
+      ],
+      "bounds": {
+        "x": 56.0,
+        "y": 164.0,
+        "w": 412.0,
+        "h": 406.67
+      },
+      "meshCols": 14,
+      "meshRows": 14,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "parent": "head",
+      "phase": 0.0
+    },
+    {
+      "id": "silk_back_R",
+      "name": "Back Champagne Silk R",
+      "nameZh": "后垂香槟薄纱·右",
+      "group": "accessory",
+      "src": "./model/parts/silk_back_R.png",
+      "zIndex": 15,
+      "pivot": [
+        348.0,
+        580.0
+      ],
+      "bounds": {
+        "x": 253.33,
+        "y": 550.67,
+        "w": 165.33,
+        "h": 780.0
+      },
+      "meshCols": 10,
+      "meshRows": 20,
+      "visible": true,
+      "opacity": 0.86,
+      "side": -1,
+      "parent": "wing_upper_R"
+    },
+    {
+      "id": "silk_back_L",
+      "name": "Back Champagne Silk L",
+      "nameZh": "后垂香槟薄纱·左",
+      "group": "accessory",
+      "src": "./model/parts/silk_back_L.png",
+      "zIndex": 16,
+      "pivot": [
+        660.0,
+        580.0
+      ],
+      "bounds": {
+        "x": 589.33,
+        "y": 550.67,
+        "w": 162.67,
+        "h": 764.0
+      },
+      "meshCols": 10,
+      "meshRows": 20,
+      "visible": true,
+      "opacity": 0.86,
+      "side": 1,
+      "parent": "wing_upper_L"
+    },
+    {
+      "id": "wing_primary_outer_R",
+      "name": "Primary Flight Feathers Outer R",
+      "nameZh": "外层朱红初级飞羽·右",
+      "group": "wings",
+      "src": "./model/parts/wing_primary_outer_R.png",
+      "zIndex": 17,
+      "pivot": [
+        196.0,
+        718.0
+      ],
+      "bounds": {
+        "x": 16.0,
+        "y": 685.33,
+        "w": 205.33,
+        "h": 760.0
+      },
+      "meshCols": 12,
+      "meshRows": 22,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "wingTier": 4,
+      "parent": "wing_upper_R"
+    },
+    {
+      "id": "wing_primary_outer_L",
+      "name": "Primary Flight Feathers Outer L",
+      "nameZh": "外层朱红初级飞羽·左",
+      "group": "wings",
+      "src": "./model/parts/wing_primary_outer_L.png",
+      "zIndex": 18,
+      "pivot": [
+        812.0,
+        718.0
+      ],
+      "bounds": {
+        "x": 788.0,
+        "y": 685.33,
+        "w": 204.0,
+        "h": 761.33
+      },
+      "meshCols": 12,
+      "meshRows": 22,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "wingTier": 4,
+      "parent": "wing_upper_L"
+    },
+    {
+      "id": "wing_primary_inner_R",
+      "name": "Primary Flight Feathers Inner R",
+      "nameZh": "内层金红初级飞羽·右",
+      "group": "wings",
+      "src": "./model/parts/wing_primary_inner_R.png",
+      "zIndex": 19,
+      "pivot": [
+        196.0,
+        718.0
+      ],
+      "bounds": {
+        "x": 138.67,
+        "y": 685.33,
+        "w": 164.0,
+        "h": 677.33
+      },
+      "meshCols": 12,
+      "meshRows": 20,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "wingTier": 3,
+      "parent": "wing_upper_R"
+    },
+    {
+      "id": "wing_primary_inner_L",
+      "name": "Primary Flight Feathers Inner L",
+      "nameZh": "内层金红初级飞羽·左",
+      "group": "wings",
+      "src": "./model/parts/wing_primary_inner_L.png",
+      "zIndex": 20,
+      "pivot": [
+        812.0,
+        718.0
+      ],
+      "bounds": {
+        "x": 706.67,
+        "y": 685.33,
+        "w": 164.0,
+        "h": 677.33
+      },
+      "meshCols": 12,
+      "meshRows": 20,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "wingTier": 3,
+      "parent": "wing_upper_L"
+    },
+    {
+      "id": "wing_mid_R",
+      "name": "Secondary Wing Fan R",
+      "nameZh": "中层香槟次级飞羽扇·右",
+      "group": "wings",
+      "src": "./model/parts/wing_mid_R.png",
+      "zIndex": 21,
+      "pivot": [
+        290.0,
+        575.0
+      ],
+      "bounds": {
+        "x": 85.33,
+        "y": 550.67,
+        "w": 309.33,
+        "h": 489.33
+      },
+      "meshCols": 14,
+      "meshRows": 18,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "wingTier": 2,
+      "parent": "wing_upper_R"
+    },
+    {
+      "id": "wing_mid_L",
+      "name": "Secondary Wing Fan L",
+      "nameZh": "中层香槟次级飞羽扇·左",
+      "group": "wings",
+      "src": "./model/parts/wing_mid_L.png",
+      "zIndex": 22,
+      "pivot": [
+        718.0,
+        575.0
+      ],
+      "bounds": {
+        "x": 614.67,
+        "y": 550.67,
+        "w": 308.0,
+        "h": 489.33
+      },
+      "meshCols": 14,
+      "meshRows": 18,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "wingTier": 2,
+      "parent": "wing_upper_L"
+    },
+    {
+      "id": "leg_R",
+      "name": "Articulated Leg & Talon R",
+      "nameZh": "独立长腿与金鳞禽爪·右",
+      "group": "body",
+      "src": "./model/parts/leg_R.png",
+      "zIndex": 23,
+      "pivot": [
+        452.0,
+        765.0
+      ],
+      "bounds": {
+        "x": 350.67,
+        "y": 669.33,
+        "w": 154.67,
+        "h": 1086.67
+      },
+      "meshCols": 12,
+      "meshRows": 32,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "parent": "pelvis",
+      "kneeY": 1152.0,
+      "ankleY": 1590.0
+    },
+    {
+      "id": "leg_L",
+      "name": "Articulated Leg & Talon L",
+      "nameZh": "独立长腿与金鳞禽爪·左",
+      "group": "body",
+      "src": "./model/parts/leg_L.png",
+      "zIndex": 24,
+      "pivot": [
+        556.0,
+        765.0
+      ],
+      "bounds": {
+        "x": 502.67,
+        "y": 669.33,
+        "w": 154.67,
+        "h": 1086.67
+      },
+      "meshCols": 12,
+      "meshRows": 32,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "parent": "pelvis",
+      "kneeY": 1152.0,
+      "ankleY": 1590.0
+    },
+    {
+      "id": "torso_inner",
+      "name": "Porcelain Torso & Neck",
+      "nameZh": "冷白瓷肌躯干与脖颈",
+      "group": "body",
+      "src": "./model/parts/torso_inner.png",
+      "zIndex": 25,
+      "pivot": [
+        504.0,
+        770.0
+      ],
+      "bounds": {
+        "x": 362.67,
+        "y": 248.0,
+        "w": 282.67,
+        "h": 546.67
+      },
+      "meshCols": 14,
+      "meshRows": 24,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 0,
+      "parent": "torso"
+    },
+    {
+      "id": "wing_upper_R",
+      "name": "Upper Wing Coverts & Claw R",
+      "nameZh": "上层雪白覆羽与金腕爪·右",
+      "group": "wings",
+      "src": "./model/parts/wing_upper_R.png",
+      "zIndex": 26,
+      "pivot": [
+        386.0,
+        378.0
+      ],
+      "bounds": {
+        "x": 85.33,
+        "y": 328.0,
+        "w": 381.33,
+        "h": 690.67
+      },
+      "meshCols": 14,
+      "meshRows": 20,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "wingTier": 1,
+      "parent": "torso"
+    },
+    {
+      "id": "wing_upper_L",
+      "name": "Upper Wing Coverts & Claw L",
+      "nameZh": "上层雪白覆羽与金腕爪·左",
+      "group": "wings",
+      "src": "./model/parts/wing_upper_L.png",
+      "zIndex": 27,
+      "pivot": [
+        622.0,
+        378.0
+      ],
+      "bounds": {
+        "x": 541.33,
+        "y": 328.0,
+        "w": 381.33,
+        "h": 690.67
+      },
+      "meshCols": 14,
+      "meshRows": 20,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "wingTier": 1,
+      "parent": "torso"
+    },
+    {
+      "id": "feather_hip_inner_R",
+      "name": "Hip Feather Plume Inner R",
+      "nameZh": "外胯内层飞羽·右",
+      "group": "feathers",
+      "src": "./model/parts/feather_hip_inner_R.png",
+      "zIndex": 28,
+      "pivot": [
+        398.0,
+        680.0
+      ],
+      "bounds": {
+        "x": 379.0,
+        "y": 642.78,
+        "w": 75.0,
+        "h": 236.81
+      },
+      "meshCols": 8,
+      "meshRows": 14,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "featherTier": 1,
+      "parent": "pelvis"
+    },
+    {
+      "id": "feather_hip_inner_L",
+      "name": "Hip Feather Plume Inner L",
+      "nameZh": "外胯内层飞羽·左",
+      "group": "feathers",
+      "src": "./model/parts/feather_hip_inner_L.png",
+      "zIndex": 29,
+      "pivot": [
+        610.0,
+        680.0
+      ],
+      "bounds": {
+        "x": 554.0,
+        "y": 642.78,
+        "w": 75.0,
+        "h": 237.5
+      },
+      "meshCols": 8,
+      "meshRows": 14,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "featherTier": 1,
+      "parent": "pelvis"
+    },
+    {
+      "id": "feather_hip_outer_R",
+      "name": "Hip Feather Plume Outer R",
+      "nameZh": "外胯外层飞羽·右",
+      "group": "feathers",
+      "src": "./model/parts/feather_hip_outer_R.png",
+      "zIndex": 30,
+      "pivot": [
+        382.0,
+        665.0
+      ],
+      "bounds": {
+        "x": 328.31,
+        "y": 642.78,
+        "w": 81.94,
+        "h": 221.53
+      },
+      "meshCols": 8,
+      "meshRows": 16,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "featherTier": 2,
+      "parent": "pelvis"
+    },
+    {
+      "id": "feather_hip_outer_L",
+      "name": "Hip Feather Plume Outer L",
+      "nameZh": "外胯外层飞羽·左",
+      "group": "feathers",
+      "src": "./model/parts/feather_hip_outer_L.png",
+      "zIndex": 31,
+      "pivot": [
+        626.0,
+        665.0
+      ],
+      "bounds": {
+        "x": 598.44,
+        "y": 642.78,
+        "w": 80.56,
+        "h": 220.83
+      },
+      "meshCols": 8,
+      "meshRows": 16,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "featherTier": 2,
+      "parent": "pelvis"
+    },
+    {
+      "id": "feather_pelvis_center",
+      "name": "Pelvis Feather Crest",
+      "nameZh": "胯部 V 形羽冠",
+      "group": "feathers",
+      "src": "./model/parts/feather_pelvis_center.png",
+      "zIndex": 32,
+      "pivot": [
+        504.0,
+        745.0
+      ],
+      "bounds": {
+        "x": 383.17,
+        "y": 675.42,
+        "w": 241.67,
+        "h": 116.67
+      },
+      "meshCols": 10,
+      "meshRows": 10,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 0,
+      "featherTier": 1,
+      "parent": "pelvis"
+    },
+    {
+      "id": "feather_flank_R",
+      "name": "Waist Flank Feathers R",
+      "nameZh": "腰侧绒羽簇·右",
+      "group": "feathers",
+      "src": "./model/parts/feather_flank_R.png",
+      "zIndex": 33,
+      "pivot": [
+        428.0,
+        560.0
+      ],
+      "bounds": {
+        "x": 383.17,
+        "y": 478.89,
+        "w": 105.56,
+        "h": 238.89
+      },
+      "meshCols": 8,
+      "meshRows": 14,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "featherTier": 1,
+      "parent": "torso"
+    },
+    {
+      "id": "feather_flank_L",
+      "name": "Waist Flank Feathers L",
+      "nameZh": "腰侧绒羽簇·左",
+      "group": "feathers",
+      "src": "./model/parts/feather_flank_L.png",
+      "zIndex": 34,
+      "pivot": [
+        580.0,
+        560.0
+      ],
+      "bounds": {
+        "x": 519.28,
+        "y": 478.19,
+        "w": 105.56,
+        "h": 239.58
+      },
+      "meshCols": 8,
+      "meshRows": 14,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "featherTier": 1,
+      "parent": "torso"
+    },
+    {
+      "id": "feather_bust_R",
+      "name": "Bust Feather Cluster R",
+      "nameZh": "胸羽簇·右",
+      "group": "feathers",
+      "src": "./model/parts/feather_bust_R.png",
+      "zIndex": 35,
+      "pivot": [
+        448.0,
+        445.0
+      ],
+      "bounds": {
+        "x": 402.61,
+        "y": 390.0,
+        "w": 80.56,
+        "h": 105.56
+      },
+      "meshCols": 10,
+      "meshRows": 10,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "featherTier": 2,
+      "parent": "torso"
+    },
+    {
+      "id": "feather_bust_L",
+      "name": "Bust Feather Cluster L",
+      "nameZh": "胸羽簇·左",
+      "group": "feathers",
+      "src": "./model/parts/feather_bust_L.png",
+      "zIndex": 36,
+      "pivot": [
+        560.0,
+        445.0
+      ],
+      "bounds": {
+        "x": 524.83,
+        "y": 390.0,
+        "w": 80.56,
+        "h": 105.56
+      },
+      "meshCols": 10,
+      "meshRows": 10,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "featherTier": 2,
+      "parent": "torso"
+    },
+    {
+      "id": "silk_front_R",
+      "name": "Front Champagne Silk Loop R",
+      "nameZh": "前臂香槟绸环·右",
+      "group": "accessory",
+      "src": "./model/parts/silk_front_R.png",
+      "zIndex": 37,
+      "pivot": [
+        340.0,
+        555.0
+      ],
+      "bounds": {
+        "x": 253.33,
+        "y": 469.33,
+        "w": 185.33,
+        "h": 258.67
+      },
+      "meshCols": 10,
+      "meshRows": 12,
+      "visible": true,
+      "opacity": 0.88,
+      "side": -1,
+      "parent": "wing_upper_R"
+    },
+    {
+      "id": "silk_front_L",
+      "name": "Front Champagne Silk Loop L",
+      "nameZh": "前臂香槟绸环·左",
+      "group": "accessory",
+      "src": "./model/parts/silk_front_L.png",
+      "zIndex": 38,
+      "pivot": [
+        668.0,
+        555.0
+      ],
+      "bounds": {
+        "x": 569.33,
+        "y": 469.33,
+        "w": 184.0,
+        "h": 260.0
+      },
+      "meshCols": 10,
+      "meshRows": 12,
+      "visible": true,
+      "opacity": 0.88,
+      "side": 1,
+      "parent": "wing_upper_L"
+    },
+    {
+      "id": "gold_chain_leg_R",
+      "name": "Gold Filigree Leg Chain R",
+      "nameZh": "垂坠腿部细金链·右",
+      "group": "accessory",
+      "src": "./model/parts/gold_chain_leg_R.png",
+      "zIndex": 39,
+      "pivot": [
+        382.0,
+        700.0
+      ],
+      "bounds": {
+        "x": 336.0,
+        "y": 685.33,
+        "w": 112.0,
+        "h": 737.33
+      },
+      "meshCols": 8,
+      "meshRows": 22,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "shader": "gold",
+      "parent": "pelvis"
+    },
+    {
+      "id": "gold_chain_leg_L",
+      "name": "Gold Filigree Leg Chain L",
+      "nameZh": "垂坠腿部细金链·左",
+      "group": "accessory",
+      "src": "./model/parts/gold_chain_leg_L.png",
+      "zIndex": 40,
+      "pivot": [
+        626.0,
+        700.0
+      ],
+      "bounds": {
+        "x": 560.0,
+        "y": 685.33,
+        "w": 113.33,
+        "h": 737.33
+      },
+      "meshCols": 8,
+      "meshRows": 22,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "shader": "gold",
+      "parent": "pelvis"
+    },
+    {
+      "id": "gold_chain_wing_R",
+      "name": "Gold Filigree Wing Chain R",
+      "nameZh": "翼间垂坠细金链·右",
+      "group": "accessory",
+      "src": "./model/parts/gold_chain_wing_R.png",
+      "zIndex": 41,
+      "pivot": [
+        382.0,
+        520.0
+      ],
+      "bounds": {
+        "x": 138.67,
+        "y": 474.67,
+        "w": 289.33,
+        "h": 361.33
+      },
+      "meshCols": 14,
+      "meshRows": 14,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "shader": "gold",
+      "parent": "wing_upper_R"
+    },
+    {
+      "id": "gold_chain_wing_L",
+      "name": "Gold Filigree Wing Chain L",
+      "nameZh": "翼间垂坠细金链·左",
+      "group": "accessory",
+      "src": "./model/parts/gold_chain_wing_L.png",
+      "zIndex": 42,
+      "pivot": [
+        626.0,
+        520.0
+      ],
+      "bounds": {
+        "x": 578.67,
+        "y": 474.67,
+        "w": 289.33,
+        "h": 361.33
+      },
+      "meshCols": 14,
+      "meshRows": 14,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "shader": "gold",
+      "parent": "wing_upper_L"
+    },
+    {
+      "id": "hair_wisp_outer_R",
+      "name": "Outer Hair Wisp R",
+      "nameZh": "外飘发丝·右",
+      "group": "hair",
+      "src": "./model/parts/hair_wisp_outer_R.png",
+      "zIndex": 43,
+      "pivot": [
+        340.0,
+        420.0
+      ],
+      "bounds": {
+        "x": 186.22,
+        "y": 482.5,
+        "w": 151.85,
+        "h": 191.04
+      },
+      "meshCols": 6,
+      "meshRows": 14,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "parent": "head"
+    },
+    {
+      "id": "hair_wisp_outer_L",
+      "name": "Outer Hair Wisp L",
+      "nameZh": "外飘发丝·左",
+      "group": "hair",
+      "src": "./model/parts/hair_wisp_outer_L.png",
+      "zIndex": 44,
+      "pivot": [
+        668.0,
+        420.0
+      ],
+      "bounds": {
+        "x": 637.33,
+        "y": 422.52,
+        "w": 169.63,
+        "h": 250.27
+      },
+      "meshCols": 6,
+      "meshRows": 14,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "parent": "head"
+    },
+    {
+      "id": "ear_R",
+      "name": "Right Ear",
+      "nameZh": "右耳",
+      "group": "head",
+      "src": "./model/parts/ear_R.png",
+      "zIndex": 45,
+      "pivot": [
+        445.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 427.55,
+        "y": 194.05,
+        "w": 28.57,
+        "h": 34.14
+      },
+      "meshCols": 6,
+      "meshRows": 6,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "parent": "head"
+    },
+    {
+      "id": "ear_L",
+      "name": "Left Ear",
+      "nameZh": "左耳",
+      "group": "head",
+      "src": "./model/parts/ear_L.png",
+      "zIndex": 46,
+      "pivot": [
+        563.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 551.5,
+        "y": 194.05,
+        "w": 28.57,
+        "h": 34.14
+      },
+      "meshCols": 6,
+      "meshRows": 6,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "parent": "head"
+    },
+    {
+      "id": "face_base",
+      "name": "Porcelain Face Base",
+      "nameZh": "冷白瓷肌脸底",
+      "group": "head",
+      "src": "./model/parts/face_base.png",
+      "zIndex": 47,
+      "pivot": [
+        504.0,
+        265.0
+      ],
+      "bounds": {
+        "x": 435.72,
+        "y": 92.0,
+        "w": 136.56,
+        "h": 194.45
+      },
+      "meshCols": 16,
+      "meshRows": 18,
+      "visible": true,
+      "opacity": 1.0,
+      "parent": "head"
+    },
+    {
+      "id": "cheek_blush",
+      "name": "Cheek Blush",
+      "nameZh": "微醺腮红",
+      "group": "head",
+      "src": "./model/parts/cheek_blush.png",
+      "zIndex": 48,
+      "pivot": [
+        504.0,
+        228.0
+      ],
+      "bounds": {
+        "x": 448.71,
+        "y": 215.57,
+        "w": 110.59,
+        "h": 27.09
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "visible": true,
+      "opacity": 1.0,
+      "parent": "head"
+    },
+    {
+      "id": "nose_shadow",
+      "name": "Nose Cel-Shadow",
+      "nameZh": "光影鼻梁",
+      "group": "head",
+      "src": "./model/parts/nose_shadow.png",
+      "zIndex": 49,
+      "pivot": [
+        504.0,
+        232.0
+      ],
+      "bounds": {
+        "x": 491.38,
+        "y": 216.31,
+        "w": 25.23,
+        "h": 29.32
+      },
+      "meshCols": 4,
+      "meshRows": 6,
+      "visible": true,
+      "opacity": 1.0,
+      "parent": "head"
+    },
+    {
+      "id": "mouth_cavity",
+      "name": "Mouth Cavity",
+      "nameZh": "口腔内壁",
+      "group": "face",
+      "src": "./model/parts/mouth_cavity.png",
+      "zIndex": 50,
+      "pivot": [
+        504.0,
+        258.0
+      ],
+      "bounds": {
+        "x": 488.79,
+        "y": 250.82,
+        "w": 30.43,
+        "h": 16.7
+      },
+      "meshCols": 8,
+      "meshRows": 6,
+      "visible": true,
+      "opacity": 1.0,
+      "parent": "head"
+    },
+    {
+      "id": "mouth_tongue",
+      "name": "Tongue",
+      "nameZh": "舌头",
+      "group": "face",
+      "src": "./model/parts/mouth_tongue.png",
+      "zIndex": 51,
+      "pivot": [
+        504.0,
+        261.0
+      ],
+      "bounds": {
+        "x": 493.24,
+        "y": 255.28,
+        "w": 21.89,
+        "h": 11.5
+      },
+      "meshCols": 6,
+      "meshRows": 4,
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "mouth_cavity",
+      "parent": "head"
+    },
+    {
+      "id": "mouth_teeth",
+      "name": "Upper Teeth",
+      "nameZh": "上排贝齿",
+      "group": "face",
+      "src": "./model/parts/mouth_teeth.png",
+      "zIndex": 52,
+      "pivot": [
+        504.0,
+        255.0
+      ],
+      "bounds": {
+        "x": 496.58,
+        "y": 251.94,
+        "w": 15.21,
+        "h": 4.45
+      },
+      "meshCols": 6,
+      "meshRows": 4,
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "mouth_cavity",
+      "parent": "head"
+    },
+    {
+      "id": "mouth_lips",
+      "name": "Open Mouth Lips",
+      "nameZh": "开口唇廓",
+      "group": "face",
+      "src": "./model/parts/mouth_lips.png",
+      "zIndex": 53,
+      "pivot": [
+        504.0,
+        258.0
+      ],
+      "bounds": {
+        "x": 488.41,
+        "y": 250.45,
+        "w": 31.17,
+        "h": 17.44
+      },
+      "meshCols": 8,
+      "meshRows": 6,
+      "visible": true,
+      "opacity": 1.0,
+      "parent": "head"
+    },
+    {
+      "id": "mouth_neutral",
+      "name": "Neutral Lips",
+      "nameZh": "清冷闭合唇",
+      "group": "face",
+      "src": "./model/parts/mouth_neutral.png",
+      "zIndex": 54,
+      "pivot": [
+        504.0,
+        257.0
+      ],
+      "bounds": {
+        "x": 491.38,
+        "y": 252.68,
+        "w": 28.2,
+        "h": 12.62
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "visible": true,
+      "opacity": 1.0,
+      "parent": "head"
+    },
+    {
+      "id": "mouth_pout",
+      "name": "Pout O Lips",
+      "nameZh": "轻嗔 O 形唇",
+      "group": "face",
+      "src": "./model/parts/mouth_pout.png",
+      "zIndex": 55,
+      "pivot": [
+        504.0,
+        257.0
+      ],
+      "bounds": {
+        "x": 496.21,
+        "y": 250.08,
+        "w": 15.59,
+        "h": 14.84
+      },
+      "meshCols": 6,
+      "meshRows": 6,
+      "visible": true,
+      "opacity": 1.0,
+      "parent": "head"
+    },
+    {
+      "id": "eye_sclera_R",
+      "name": "Sclera R",
+      "nameZh": "眼白·右",
+      "group": "face",
+      "src": "./model/parts/eye_sclera_R.png",
+      "zIndex": 56,
+      "pivot": [
+        468.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 456.5,
+        "y": 207.41,
+        "w": 32.66,
+        "h": 10.02
+      },
+      "meshCols": 8,
+      "meshRows": 6,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "parent": "head"
+    },
+    {
+      "id": "eye_sclera_L",
+      "name": "Sclera L",
+      "nameZh": "眼白·左",
+      "group": "face",
+      "src": "./model/parts/eye_sclera_L.png",
+      "zIndex": 57,
+      "pivot": [
+        540.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 519.59,
+        "y": 207.78,
+        "w": 32.29,
+        "h": 9.28
+      },
+      "meshCols": 8,
+      "meshRows": 6,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "parent": "head"
+    },
+    {
+      "id": "eye_iris_R",
+      "name": "Golden Iris R",
+      "nameZh": "流金琥珀虹膜·右",
+      "group": "face",
+      "src": "./model/parts/eye_iris_R.png",
+      "zIndex": 58,
+      "pivot": [
+        468.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 460.95,
+        "y": 207.41,
+        "w": 24.12,
+        "h": 10.02
+      },
+      "meshCols": 8,
+      "meshRows": 8,
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "eye_sclera_R",
+      "side": -1,
+      "parent": "head"
+    },
+    {
+      "id": "eye_iris_L",
+      "name": "Golden Iris L",
+      "nameZh": "流金琥珀虹膜·左",
+      "group": "face",
+      "src": "./model/parts/eye_iris_L.png",
+      "zIndex": 59,
+      "pivot": [
+        540.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 524.41,
+        "y": 207.78,
+        "w": 24.12,
+        "h": 9.28
+      },
+      "meshCols": 8,
+      "meshRows": 8,
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "eye_sclera_L",
+      "side": 1,
+      "parent": "head"
+    },
+    {
+      "id": "eye_highlight_R",
+      "name": "Eye Highlight R",
+      "nameZh": "瞳孔高光·右",
+      "group": "face",
+      "src": "./model/parts/eye_highlight_R.png",
+      "zIndex": 60,
+      "pivot": [
+        468.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 462.44,
+        "y": 210.38,
+        "w": 19.67,
+        "h": 5.2
+      },
+      "meshCols": 4,
+      "meshRows": 4,
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "eye_sclera_R",
+      "side": -1,
+      "parent": "head"
+    },
+    {
+      "id": "eye_highlight_L",
+      "name": "Eye Highlight L",
+      "nameZh": "瞳孔高光·左",
+      "group": "face",
+      "src": "./model/parts/eye_highlight_L.png",
+      "zIndex": 61,
+      "pivot": [
+        540.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 526.27,
+        "y": 208.89,
+        "w": 22.27,
+        "h": 6.68
+      },
+      "meshCols": 4,
+      "meshRows": 4,
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "eye_sclera_L",
+      "side": 1,
+      "parent": "head"
+    },
+    {
+      "id": "eye_starry_R",
+      "name": "Divine Starry Eye R",
+      "nameZh": "神性金芒星瞳·右",
+      "group": "face",
+      "src": "./model/parts/eye_starry_R.png",
+      "zIndex": 62,
+      "pivot": [
+        468.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 458.36,
+        "y": 195.9,
+        "w": 24.86,
+        "h": 25.61
+      },
+      "meshCols": 4,
+      "meshRows": 4,
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "eye_sclera_R",
+      "side": -1,
+      "parent": "head"
+    },
+    {
+      "id": "eye_starry_L",
+      "name": "Divine Starry Eye L",
+      "nameZh": "神性金芒星瞳·左",
+      "group": "face",
+      "src": "./model/parts/eye_starry_L.png",
+      "zIndex": 63,
+      "pivot": [
+        540.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 524.78,
+        "y": 196.27,
+        "w": 24.49,
+        "h": 25.23
+      },
+      "meshCols": 4,
+      "meshRows": 4,
+      "visible": true,
+      "opacity": 1.0,
+      "clipBy": "eye_sclera_L",
+      "side": 1,
+      "parent": "head"
+    },
+    {
+      "id": "eye_lower_lash_R",
+      "name": "Golden Lower Lash R",
+      "nameZh": "金黄下睫毛·右",
+      "group": "face",
+      "src": "./model/parts/eye_lower_lash_R.png",
+      "zIndex": 64,
+      "pivot": [
+        468.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 449.82,
+        "y": 208.52,
+        "w": 40.82,
+        "h": 13.73
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "parent": "head"
+    },
+    {
+      "id": "eye_lower_lash_L",
+      "name": "Golden Lower Lash L",
+      "nameZh": "金黄下睫毛·左",
+      "group": "face",
+      "src": "./model/parts/eye_lower_lash_L.png",
+      "zIndex": 65,
+      "pivot": [
+        540.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 517.36,
+        "y": 208.52,
+        "w": 39.34,
+        "h": 12.99
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "parent": "head"
+    },
+    {
+      "id": "eye_upper_lash_R",
+      "name": "Golden Upper Lash R",
+      "nameZh": "高亮金黄上睫毛·右",
+      "group": "face",
+      "src": "./model/parts/eye_upper_lash_R.png",
+      "zIndex": 66,
+      "pivot": [
+        468.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 443.14,
+        "y": 197.76,
+        "w": 47.13,
+        "h": 16.33
+      },
+      "meshCols": 10,
+      "meshRows": 6,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "parent": "head"
+    },
+    {
+      "id": "eye_upper_lash_L",
+      "name": "Golden Upper Lash L",
+      "nameZh": "高亮金黄上睫毛·左",
+      "group": "face",
+      "src": "./model/parts/eye_upper_lash_L.png",
+      "zIndex": 67,
+      "pivot": [
+        540.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 518.47,
+        "y": 198.87,
+        "w": 45.64,
+        "h": 15.21
+      },
+      "meshCols": 10,
+      "meshRows": 6,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "parent": "head"
+    },
+    {
+      "id": "eye_crease_R",
+      "name": "Eyelid Crease R",
+      "nameZh": "清冷半眯眼褶·右",
+      "group": "face",
+      "src": "./model/parts/eye_crease_R.png",
+      "zIndex": 68,
+      "pivot": [
+        468.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 444.25,
+        "y": 197.76,
+        "w": 44.16,
+        "h": 10.02
+      },
+      "meshCols": 6,
+      "meshRows": 3,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "parent": "head"
+    },
+    {
+      "id": "eye_crease_L",
+      "name": "Eyelid Crease L",
+      "nameZh": "清冷半眯眼褶·左",
+      "group": "face",
+      "src": "./model/parts/eye_crease_L.png",
+      "zIndex": 69,
+      "pivot": [
+        540.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 518.84,
+        "y": 197.39,
+        "w": 44.53,
+        "h": 9.65
+      },
+      "meshCols": 6,
+      "meshRows": 3,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "parent": "head"
+    },
+    {
+      "id": "eye_smile_R",
+      "name": "Closed Golden Smile Eye R",
+      "nameZh": "闭目金睫浅笑·右",
+      "group": "face",
+      "src": "./model/parts/eye_smile_R.png",
+      "zIndex": 70,
+      "pivot": [
+        468.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 443.88,
+        "y": 202.21,
+        "w": 46.76,
+        "h": 15.59
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "parent": "head"
+    },
+    {
+      "id": "eye_smile_L",
+      "name": "Closed Golden Smile Eye L",
+      "nameZh": "闭目金睫浅笑·左",
+      "group": "face",
+      "src": "./model/parts/eye_smile_L.png",
+      "zIndex": 71,
+      "pivot": [
+        540.0,
+        210.0
+      ],
+      "bounds": {
+        "x": 517.36,
+        "y": 202.21,
+        "w": 46.39,
+        "h": 15.59
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "parent": "head"
+    },
+    {
+      "id": "brow_R",
+      "name": "Silver Brow R",
+      "nameZh": "纤细银白眉·右",
+      "group": "face",
+      "src": "./model/parts/brow_R.png",
+      "zIndex": 72,
+      "pivot": [
+        471.0,
+        188.0
+      ],
+      "bounds": {
+        "x": 447.96,
+        "y": 182.54,
+        "w": 45.64,
+        "h": 10.02
+      },
+      "meshCols": 6,
+      "meshRows": 3,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "parent": "head"
+    },
+    {
+      "id": "brow_L",
+      "name": "Silver Brow L",
+      "nameZh": "纤细银白眉·左",
+      "group": "face",
+      "src": "./model/parts/brow_L.png",
+      "zIndex": 73,
+      "pivot": [
+        537.0,
+        188.0
+      ],
+      "bounds": {
+        "x": 514.76,
+        "y": 182.91,
+        "w": 45.64,
+        "h": 9.65
+      },
+      "meshCols": 6,
+      "meshRows": 3,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "parent": "head"
+    },
+    {
+      "id": "hair_side_R",
+      "name": "Front Side Hair R",
+      "nameZh": "前侧垂坠长发·右",
+      "group": "hair",
+      "src": "./model/parts/hair_side_R.png",
+      "zIndex": 74,
+      "pivot": [
+        456.0,
+        180.0
+      ],
+      "bounds": {
+        "x": 395.85,
+        "y": 108.57,
+        "w": 80.74,
+        "h": 455.38
+      },
+      "meshCols": 8,
+      "meshRows": 22,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "parent": "head"
+    },
+    {
+      "id": "hair_side_L",
+      "name": "Front Side Hair L",
+      "nameZh": "前侧垂坠长发·左",
+      "group": "hair",
+      "src": "./model/parts/hair_side_L.png",
+      "zIndex": 75,
+      "pivot": [
+        552.0,
+        180.0
+      ],
+      "bounds": {
+        "x": 533.63,
+        "y": 110.05,
+        "w": 79.26,
+        "h": 458.34
+      },
+      "meshCols": 8,
+      "meshRows": 22,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "parent": "head"
+    },
+    {
+      "id": "hair_bangs_R",
+      "name": "Parted Bangs R",
+      "nameZh": "分缝额发·右鬓",
+      "group": "hair",
+      "src": "./model/parts/hair_bangs_R.png",
+      "zIndex": 76,
+      "pivot": [
+        462.0,
+        128.0
+      ],
+      "bounds": {
+        "x": 426.81,
+        "y": 85.69,
+        "w": 54.92,
+        "h": 204.84
+      },
+      "meshCols": 8,
+      "meshRows": 14,
+      "visible": true,
+      "opacity": 1.0,
+      "side": -1,
+      "parent": "head"
+    },
+    {
+      "id": "hair_bangs_L",
+      "name": "Parted Bangs L",
+      "nameZh": "分缝额发·左鬓",
+      "group": "hair",
+      "src": "./model/parts/hair_bangs_L.png",
+      "zIndex": 77,
+      "pivot": [
+        546.0,
+        128.0
+      ],
+      "bounds": {
+        "x": 525.89,
+        "y": 85.32,
+        "w": 55.66,
+        "h": 205.21
+      },
+      "meshCols": 8,
+      "meshRows": 14,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 1,
+      "parent": "head"
+    },
+    {
+      "id": "hair_bangs_center",
+      "name": "Crown Part Hair",
+      "nameZh": "中分额顶发冠",
+      "group": "hair",
+      "src": "./model/parts/hair_bangs_center.png",
+      "zIndex": 78,
+      "pivot": [
+        504.0,
+        108.0
+      ],
+      "bounds": {
+        "x": 467.26,
+        "y": 81.23,
+        "w": 73.85,
+        "h": 88.32
+      },
+      "meshCols": 10,
+      "meshRows": 10,
+      "visible": true,
+      "opacity": 1.0,
+      "side": 0,
+      "parent": "head"
+    }
+  ]
+}
