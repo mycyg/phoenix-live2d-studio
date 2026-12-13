@@ -390,6 +390,7 @@ export const MobileStudioChrome: React.FC<MobileStudioChromeProps> = ({
                       return (
                         <button
                           key={act.id}
+                          aria-pressed={active}
                           type="button"
                           onClick={() => onSelectAction(act.id)}
                           className="h-8.5 px-2 rounded-[11px] text-[11.5px] font-medium cursor-pointer truncate"

@@ -81,7 +81,13 @@ export interface ParamDefinition {
   readOnlyPhysics?: boolean;
 }
 
-export type ParamValues = Record<ParamId, number>;
+// Internal foot targets travel with the pose through blending and physics.
+// A zero lock leaves manual controls and motion capture on the free leg rig.
+export type ParamValues = Record<ParamId, number> & {
+  footLock: number;
+  footLiftL: number;
+  footLiftR: number;
+};
 
 export interface PartRect {
   x: number;
@@ -171,6 +177,8 @@ export interface ExpressionPreset {
 export type ActionMotionId =
   | 'idle'
   | 'walk'
+  | 'wave'
+  | 'balance'
   | 'crouch'
   | 'jump'
   | 'stretch'
@@ -331,7 +339,7 @@ export const PARAM_DEFINITIONS: ParamDefinition[] = [
 ];
 
 export function createDefaultParams(): ParamValues {
-  const out = {} as ParamValues;
+  const out = { footLock: 0, footLiftL: 0, footLiftR: 0 } as ParamValues;
   for (const def of PARAM_DEFINITIONS) {
     out[def.id] = def.defaultValue;
   }
@@ -350,6 +358,8 @@ export const VOWEL_PRESETS: VowelPreset[] = [
 export const ACTION_PRESETS: ActionPreset[] = [
   { id: 'idle', name: 'Breath', nameZh: '呼吸静立', description: '全层羽片同步呼吸律动与重叠微张' },
   { id: 'walk', name: 'Walk', nameZh: '优雅漫步', description: '双腿交替迈步、屈膝抬爪与羽翼平衡摆动' },
+  { id: 'wave', name: 'Wing Wave', nameZh: '挥翼招呼', description: '侧头抬起单翼，轻挥两次后缓缓收回' },
+  { id: 'balance', name: 'Balance', nameZh: '提膝平衡', description: '重心移至右腿，提起左膝，双翼错落展开后收拢' },
   { id: 'crouch', name: 'Crouch', nameZh: '深蹲蓄力', description: '双爪稳踏地面、深蹲屈膝与双翼轻拢' },
   { id: 'jump', name: 'Jump', nameZh: '展翼跃起', description: '下蹲蓄力后爆发纵跃与全翼振翅' },
   { id: 'stretch', name: 'Stretch', nameZh: '伸懒腰', description: '双臂高举过顶舒展、挺胸深呼吸' },

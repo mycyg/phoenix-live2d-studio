@@ -3,6 +3,7 @@ import { Maximize2, ZoomIn, ZoomOut, Feather } from 'lucide-react';
 import {
   createDefaultParams,
   EXPRESSION_PRESETS,
+  PARAM_DEFINITIONS,
   STUDIO_CHARACTERS,
   type ActionMotionId,
   type FaceTrackingConfig,
@@ -16,6 +17,7 @@ import {
   type TrackingTelemetry,
   type VowelPreset,
 } from './types/live2d';
+import { MotionPlayer } from './engine/motion';
 import { Live2DPhysicsEngine } from './engine/physics';
 import { Live2DWebGLRenderer } from './engine/webglRenderer';
 import { AudioLipSyncAnalyzer, WebcamFaceTracker, type Landmark3D } from './engine/faceTracker';
@@ -53,6 +55,10 @@ const FACE_OVAL_INDICES = [
   172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109, 10,
 ];
 
+// A selected action owns the skeleton. Retain the user's manual pose
+// for the next time they switch back to the sliders.
+const bodyControls = PARAM_DEFINITIONS.filter(def => def.group === 'body' && def.id !== 'ParamBreath');
+
 const speechEngine = getSpeechEngine();
 const speechMouth: MouthShape = { open: 0, form: 0.12, funnel: 0, pucker: 0 };
 
@@ -76,314 +82,6 @@ function clampPan(panX: number, panY: number, zoom: number): { panX: number; pan
 function getIsMobileViewport(): boolean {
   if (typeof window === 'undefined') return false;
   return window.innerWidth < 1024;
-}
-
-/**
- * Evaluates all 12 full-body dance & performance motion curves:
- * idle, walk, crouch, jump, stretch, hug, splits, streetdance, spread, hover, bow, awakening!
- */
-function evaluateActionMotion(action: ActionMotionId, t: number): Partial<ParamValues> {
-  if (action === 'idle') {
-    return {
-      ParamHipX: Math.sin(t * 0.65) * 0.04,
-      ParamHipY: 0,
-      ParamWingLSpread: 0.02 + Math.sin(t * 1.48) * 0.03,
-      ParamWingRSpread: 0.02 + Math.sin(t * 1.48) * 0.03,
-      ParamForearmL: Math.sin(t * 1.48 - 0.3) * 0.04,
-      ParamForearmR: Math.sin(t * 1.48 - 0.3) * 0.04,
-      ParamWingLFlap: Math.sin(t * 1.48 - 0.55) * 0.06,
-      ParamWingRFlap: Math.sin(t * 1.48 - 0.55) * 0.06,
-      ParamLegL: 0,
-      ParamLegR: 0,
-      ParamKneeL: 0,
-      ParamKneeR: 0,
-      ParamTailSpread: 0.16 + Math.sin(t * 1.48 - 0.4) * 0.08,
-    };
-  }
-
-  if (action === 'walk') {
-    // Graceful narrow runway catwalk walk (优雅一字步 — ZERO duck-footed 外八字!):
-    // Weight shifts smoothly over the planted straight leg while the stepping knee lifts cleanly forward along centerline!
-    const w = t * 3.1;
-    const s = Math.sin(w);
-    const stepL = Math.max(0, s);
-    const stepR = Math.max(0, -s);
-    const bounce = Math.abs(Math.cos(w));
-    return {
-      ParamHipX: s * 0.13,
-      ParamHipY: -0.02 + bounce * 0.075,
-      ParamBodyAngleX: -s * 7.5,
-      ParamBodyAngleZ: s * 3.6,
-      ParamAngleX: s * 4.5,
-      ParamAngleZ: -s * 3.0,
-      ParamLegL: -stepL * 0.045 - stepR * 0.015,
-      ParamLegR: -stepR * 0.045 - stepL * 0.015,
-      ParamKneeL: stepL * 0.56,
-      ParamKneeR: stepR * 0.56,
-      ParamWingLSpread: 0.06 - s * 0.09,
-      ParamWingRSpread: 0.06 + s * 0.09,
-      ParamForearmL: -s * 0.22,
-      ParamForearmR: s * 0.22,
-      ParamWingLFlap: -s * 0.16,
-      ParamWingRFlap: s * 0.16,
-      ParamTailSpread: 0.22 + bounce * 0.10,
-    };
-  }
-
-  if (action === 'crouch') {
-    // Ground-pinned deep diamond squat: talons stay planted on floor, knees flare cleanly outward, wings poised wide for balance!
-    const hold = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 1.5 - Math.PI / 2));
-    return {
-      ParamHipY: -0.82 * hold,
-      ParamBodyAngleY: -7 * hold,
-      ParamAngleY: 6 * hold,
-      ParamLegL: 0.16 * hold,
-      ParamLegR: 0.16 * hold,
-      ParamKneeL: 0.98 * hold,
-      ParamKneeR: 0.98 * hold,
-      ParamWingLSpread: 0.42 * hold,
-      ParamWingRSpread: 0.42 * hold,
-      ParamForearmL: -0.14 * hold,
-      ParamForearmR: -0.14 * hold,
-      ParamWingLFlap: 0.18 * hold,
-      ParamWingRFlap: 0.18 * hold,
-      ParamTailSpread: 0.35 + 0.5 * hold,
-    };
-  }
-
-  if (action === 'jump') {
-    // Full 3-phase jump cycle: anticipation squat -> explosive vertical leap & wing downbeat -> cushioned landing!
-    const p = (t * 0.55) % 1;
-    let hipY = 0;
-    let knee = 0;
-    let wingS = 0;
-    let fore = 0;
-    let flap = 0;
-    let legOut = 0;
-    if (p < 0.24) {
-      const k = Math.sin((p / 0.24) * Math.PI);
-      hipY = -0.55 * k;
-      knee = 0.78 * k;
-      wingS = -0.25 * k;
-      fore = -0.45 * k;
-    } else if (p < 0.78) {
-      const air = Math.sin(((p - 0.24) / 0.54) * Math.PI);
-      hipY = 0.94 * air;
-      knee = 0.38 * air;
-      legOut = 0.16 * air;
-      wingS = 1.25 * air;
-      fore = 0.42 * air;
-      flap = Math.sin(((p - 0.24) / 0.54) * Math.PI * 2) * 0.75;
-    } else {
-      const land = Math.sin(((p - 0.78) / 0.22) * Math.PI);
-      hipY = -0.38 * land;
-      knee = 0.56 * land;
-      wingS = 0.18 * (1 - land);
-      fore = -0.2 * land;
-    }
-    return {
-      ParamHipY: hipY,
-      ParamBodyAngleY: hipY * 6,
-      ParamLegL: legOut,
-      ParamLegR: legOut * 0.65,
-      ParamKneeL: knee,
-      ParamKneeR: knee * 0.78,
-      ParamWingLSpread: wingS,
-      ParamWingRSpread: wingS,
-      ParamForearmL: fore,
-      ParamForearmR: fore,
-      ParamWingLFlap: flap,
-      ParamWingRFlap: flap,
-      ParamTailSpread: 0.25 + Math.max(0, hipY) * 0.85,
-      ParamFlameGlow: 1.05 + Math.max(0, hipY) * 0.6,
-    };
-  }
-
-  if (action === 'stretch') {
-    // 慵懒伸懒腰: both arms stretch high overhead (+90°!), forearms arc gracefully, deep ribcage inhale & gentle yawn!
-    const s = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.15 - Math.PI / 2));
-    return {
-      ParamHipY: 0.12 * s,
-      ParamBodyAngleY: 9 * s,
-      ParamBodyAngleZ: Math.sin(t * 0.9) * 5 * s,
-      ParamAngleY: 12 * s,
-      ParamAngleZ: -8 * s,
-      ParamWingLSpread: 1.85 * s,
-      ParamWingRSpread: 1.85 * s,
-      ParamForearmL: -0.38 * s,
-      ParamForearmR: -0.38 * s,
-      ParamWingLFlap: 0.35 * s,
-      ParamWingRFlap: 0.35 * s,
-      ParamFeatherFluff: 1.35,
-      ParamTailSpread: 0.65 * s,
-      ParamEyeLOpen: 1 - 0.82 * s,
-      ParamEyeROpen: 1 - 0.82 * s,
-      ParamEyeLSmile: 0.55 * s,
-      ParamEyeRSmile: 0.55 * s,
-      ParamMouthOpenY: 0.42 * s,
-      ParamMouthFunnel: 0.45 * s,
-    };
-  }
-
-  if (action === 'hug') {
-    // 抱胸掩面 (Inspired by Ref #2!): Right feathered forearm lifts diagonally up over chest/chin (半翼掩面)
-    // while Left forearm folds cleanly horizontally across her chest (优雅抱胸)!
-    // Dynamic Z-sorting brings both forearms cleanly IN FRONT of bust feathers & lower face!
-    const s = 0.5 + 0.5 * Math.sin(t * 1.2 - Math.PI / 2);
-    const hold = 0.45 + 0.55 * s;
-    return {
-      ParamAngleX: -8 * hold,
-      ParamAngleY: -4 * hold,
-      ParamAngleZ: 6 * hold,
-      ParamBodyAngleX: -5 * hold,
-      ParamBodyAngleZ: 3.5 * hold,
-      ParamWingLSpread: -0.26 * hold,
-      ParamWingRSpread: -0.22 * hold,
-      ParamForearmL: -1.18 * hold, // Left forearm crosses neatly across chest (抱胸)
-      ParamForearmR: -1.48 * hold, // Right feathered wing lifts upward shielding lower face & chest (半翼掩面!)
-      ParamWingLFlap: -0.32 * hold,
-      ParamWingRFlap: 0.22 * hold,
-      ParamTailSpread: 0.22 + 0.15 * hold,
-    };
-  }
-
-  if (action === 'splits') {
-    // 高难一字马: full 155° horizontal splits on the floor with upright aristocratic posture & framing wings!
-    const hold = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 0.9 - Math.PI / 2));
-    return {
-      ParamHipY: -0.88 * hold,
-      ParamLegL: 1.48 * hold,
-      ParamLegR: 1.48 * hold,
-      ParamKneeL: 0,
-      ParamKneeR: 0,
-      ParamBodyAngleZ: Math.sin(t * 1.1) * 4 * hold,
-      ParamWingLSpread: 0.55 * hold,
-      ParamWingRSpread: 0.55 * hold,
-      ParamForearmL: 0.28 * hold,
-      ParamForearmR: 0.28 * hold,
-      ParamWingLFlap: 0.25 * hold,
-      ParamWingRFlap: 0.25 * hold,
-      ParamTailSpread: 0.95 * hold,
-      ParamFlameGlow: 1.35,
-    };
-  }
-
-  if (action === 'streetdance') {
-    // 街舞律动 (Complex Live-Streaming Dance Stress Test!):
-    // Fast groovy hip isolation, alternating overhead shoulder + sharp forearm pops (小臂定点), deep knee bounces & head accents!
-    const beat = t * 4.4;
-    const half = beat * 0.5;
-    const bounce = Math.abs(Math.sin(beat));
-    const popL = Math.sin(half);
-    const popR = Math.cos(half);
-    return {
-      ParamHipX: Math.sin(half) * 0.36,
-      ParamHipY: -0.28 * bounce + 0.12 * Math.max(0, Math.sin(beat * 0.25)),
-      ParamBodyAngleX: Math.sin(half) * 14,
-      ParamBodyAngleZ: -Math.cos(half) * 9,
-      ParamBodyAngleY: -4 * bounce,
-      ParamAngleX: -Math.sin(half) * 14,
-      ParamAngleZ: Math.cos(half) * 11,
-      ParamWingLSpread: 0.45 + popL * 0.95,
-      ParamWingRSpread: 0.45 + popR * 0.95,
-      ParamForearmL: -0.25 + Math.cos(beat) * 0.95,
-      ParamForearmR: -0.25 - Math.sin(beat) * 0.95,
-      ParamWingLFlap: Math.sin(beat - 0.5) * 0.65,
-      ParamWingRFlap: Math.cos(beat - 0.5) * 0.65,
-      ParamLegL: Math.max(0, popL) * 0.38,
-      ParamLegR: Math.max(0, popR) * 0.38,
-      ParamKneeL: 0.42 * bounce + Math.max(0, -popL) * 0.35,
-      ParamKneeR: 0.42 * bounce + Math.max(0, -popR) * 0.35,
-      ParamTailSpread: 0.55 + bounce * 0.55,
-      ParamFlameGlow: 1.35 + bounce * 0.35,
-    };
-  }
-
-  if (action === 'spread') {
-    const beat = 0.5 + 0.5 * Math.sin(t * 1.65 - Math.PI / 2);
-    const flapWave = Math.sin(t * 1.65 - 0.65);
-    return {
-      ParamHipY: 0.12 + beat * 0.22,
-      ParamBodyAngleY: -2.5 + beat * 5.5,
-      ParamWingLSpread: 0.32 + beat * 0.82,
-      ParamWingRSpread: 0.32 + beat * 0.82,
-      ParamForearmL: 0.12 + flapWave * 0.38,
-      ParamForearmR: 0.12 + flapWave * 0.38,
-      ParamWingLFlap: 0.22 + flapWave * 0.6,
-      ParamWingRFlap: 0.22 + flapWave * 0.6,
-      ParamFeatherFluff: 1.28,
-      ParamTailSpread: 0.45 + beat * 0.78,
-      ParamFlameGlow: 1.25 + beat * 0.35,
-      ParamKneeL: beat * 0.14,
-      ParamKneeR: beat * 0.14,
-    };
-  }
-
-  if (action === 'hover') {
-    const floatWave = Math.sin(t * 1.35);
-    const wingStroke = Math.sin(t * 1.35 - 0.55);
-    return {
-      ParamHipX: Math.sin(t * 0.7) * 0.12,
-      ParamHipY: 0.58 + floatWave * 0.22,
-      ParamBodyAngleZ: Math.sin(t * 0.7) * 3.8,
-      ParamBodyAngleY: 3.5 + floatWave * 2.5,
-      ParamWingLSpread: 0.48 + wingStroke * 0.36,
-      ParamWingRSpread: 0.48 + wingStroke * 0.36,
-      ParamForearmL: Math.sin(t * 1.35 - 0.9) * 0.35,
-      ParamForearmR: Math.sin(t * 1.35 - 0.9) * 0.35,
-      ParamWingLFlap: Math.sin(t * 1.35 - 1.15) * 0.68,
-      ParamWingRFlap: Math.sin(t * 1.35 - 1.15) * 0.68,
-      ParamFeatherFluff: 1.18,
-      ParamLegL: 0.16 + Math.sin(t * 1.35) * 0.06,
-      ParamLegR: -0.06,
-      ParamKneeL: 0.44 + Math.sin(t * 1.35) * 0.12,
-      ParamKneeR: 0.22 - Math.sin(t * 1.35) * 0.08,
-      ParamTailSpread: 0.55 + Math.abs(wingStroke) * 0.35,
-      ParamFlameGlow: 1.25,
-    };
-  }
-
-  if (action === 'bow') {
-    const hold = Math.pow(0.5 + 0.5 * Math.sin(t * 1.15 - Math.PI / 2), 0.75);
-    return {
-      ParamAngleY: -hold * 16,
-      ParamAngleZ: hold * 4.5,
-      ParamBodyAngleY: -hold * 8.5,
-      ParamBodyAngleZ: hold * 3.2,
-      ParamHipY: -hold * 0.14,
-      ParamWingLSpread: -hold * 0.24,
-      ParamWingRSpread: -hold * 0.24,
-      ParamForearmL: -hold * 0.48,
-      ParamForearmR: -hold * 0.48,
-      ParamWingLFlap: -hold * 0.32,
-      ParamWingRFlap: -hold * 0.32,
-      ParamTailSpread: 0.1 - hold * 0.22,
-      ParamEyeLOpen: 1 - hold * 0.85,
-      ParamEyeROpen: 1 - hold * 0.85,
-      ParamEyeLSmile: hold * 0.65,
-      ParamEyeRSmile: hold * 0.65,
-    };
-  }
-
-  // 'awakening'
-  const surge = 0.5 + 0.5 * Math.sin(t * 2.1);
-  return {
-    ParamHipY: 0.42 + surge * 0.18,
-    ParamAngleY: 7 + surge * 5,
-    ParamBodyAngleY: 5 + surge * 3,
-    ParamWingLSpread: 1.0 + surge * 0.32,
-    ParamWingRSpread: 1.0 + surge * 0.32,
-    ParamForearmL: 0.28 + Math.sin(t * 2.1 - 0.35) * 0.26,
-    ParamForearmR: 0.28 + Math.sin(t * 2.1 - 0.35) * 0.26,
-    ParamWingLFlap: 0.52 + Math.sin(t * 2.1 - 0.55) * 0.4,
-    ParamWingRFlap: 0.52 + Math.sin(t * 2.1 - 0.55) * 0.4,
-    ParamFeatherFluff: 1.48,
-    ParamTailSpread: 1.1 + surge * 0.25,
-    ParamFlameGlow: 1.65 + surge * 0.15,
-    ParamEyeStarry: 0.92,
-    ParamKneeL: 0.22,
-    ParamKneeR: 0.14,
-  };
 }
 
 export function App() {
@@ -461,7 +159,7 @@ export function App() {
   const manualParamsRef = useRef<ParamValues>(createDefaultParams());
   const targetExprRef = useRef<Partial<ParamValues> | null>(null);
   const liveParamsRef = useRef<ParamValues>(createDefaultParams());
-  const actionStartRef = useRef<number>(performance.now() * 0.001);
+  const motionRef = useRef(new MotionPlayer());
   const cursorTargetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const cursorSmoothRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const sheetAutoOffsetRef = useRef({ panY: 0, zoomAdd: 0 });
@@ -609,9 +307,16 @@ export function App() {
     setCameraStarting(false);
   }, []);
 
+  const selectMode = useCallback((mode: TrackingMode) => {
+    if (mode === 'webcam' && trackingModeRef.current !== mode) setActiveActionId('idle');
+    trackingModeRef.current = mode;
+    setTrackingMode(mode);
+    setTrackingConfig((prev) => ({ ...prev, mode }));
+  }, []);
+
   const startCamera = useCallback(async () => {
     if (trackerRef.current.isRunning()) {
-      setTrackingMode('webcam');
+      selectMode('webcam');
       return;
     }
     if (cameraStartRef.current) return cameraStartRef.current;
@@ -626,8 +331,7 @@ export function App() {
         if (!video) throw new Error('Video element unavailable');
         await trackerRef.current.start(video, t.cameraUnsupported);
         if (!trackerRef.current.isRunning()) return;
-        setTrackingMode('webcam');
-        setTrackingConfig((prev) => ({ ...prev, mode: 'webcam' }));
+        selectMode('webcam');
         showToast(t.toastTrackingOn);
       } catch (err) {
         const msg = err instanceof Error ? err.message : t.toastCameraFailed;
@@ -641,7 +345,7 @@ export function App() {
 
     cameraStartRef.current = startTask;
     return startTask;
-  }, [showToast, t]);
+  }, [showToast, t, selectMode]);
 
   useEffect(() => {
     if (videoRef.current && trackerRef.current.isRunning()) {
@@ -652,40 +356,29 @@ export function App() {
   const handleToggleCamera = useCallback(() => {
     if (trackerRef.current.isRunning()) {
       stopCamera();
-      setTrackingMode('cursor');
+      selectMode('cursor');
       showToast(t.toastTrackingOff);
     } else {
       void startCamera();
     }
-  }, [startCamera, stopCamera, showToast, t]);
+  }, [startCamera, stopCamera, showToast, t, selectMode]);
 
   const handleChangeMode = useCallback(
     (mode: TrackingMode) => {
-      setTrackingMode(mode);
-      setTrackingConfig((prev) => ({ ...prev, mode }));
+      selectMode(mode);
       if (mode === 'webcam' && !trackerRef.current.isRunning()) {
         void startCamera();
       } else if (mode !== 'webcam' && trackerRef.current.isRunning()) {
         stopCamera();
       }
     },
-    [startCamera, stopCamera]
+    [startCamera, stopCamera, selectMode]
   );
 
   const handleSelectAction = useCallback((id: ActionMotionId) => {
     setActiveActionId(id);
-    actionStartRef.current = performance.now() * 0.001;
-    if (trackingModeRef.current === 'manual') {
-      setTrackingMode('cursor');
-    }
-    if (id === 'awakening') {
-      const div = EXPRESSION_PRESETS.find((e) => e.id === 'divine');
-      if (div) {
-        setActiveExpressionId('divine');
-        targetExprRef.current = { ...div.params };
-      }
-    }
-  }, []);
+    if (trackingModeRef.current === 'manual') selectMode('cursor');
+  }, [selectMode]);
 
   const handleSelectExpression = useCallback((id: string) => {
     const preset = EXPRESSION_PRESETS.find((p) => p.id === id);
@@ -854,7 +547,7 @@ export function App() {
     []
   );
 
-  // Main 60 FPS WebGL2 + 12 Dance Actions + 18-Channel Physics3 + Holistic Mocap Loop
+  // Compose tracking, action and speech before stepping the secondary motion.
   useEffect(() => {
     let rafId = 0;
     let lastTime = performance.now();
@@ -895,18 +588,10 @@ export function App() {
       let allowAutoBlink = true;
 
       const actionId = activeActionRef.current;
-      if (mode === 'cursor' || mode === 'demo') {
-        const actElapsed = now * 0.001 - actionStartRef.current;
-        const actPose = evaluateActionMotion(actionId, actElapsed);
-        for (const [k, v] of Object.entries(actPose) as Array<[ParamId, number]>) {
-          if (k === 'ParamAngleY' || k === 'ParamAngleZ' || k === 'ParamAngleX') {
-            base[k] = (base[k] ?? 0) + v;
-          } else {
-            base[k] = v;
-          }
-        }
+      let trackedParams: Partial<ParamValues> | undefined;
+      if (mode !== 'manual' && actionId !== 'idle') {
+        for (const { id, defaultValue } of bodyControls) base[id] = defaultValue;
       }
-
       if (mode === 'cursor') {
         cursorSmoothRef.current.x = lerp(cursorSmoothRef.current.x, cursorTargetRef.current.x, Math.min(1, dt * 9));
         cursorSmoothRef.current.y = lerp(cursorSmoothRef.current.y, cursorTargetRef.current.y, Math.min(1, dt * 9));
@@ -929,27 +614,17 @@ export function App() {
         base.ParamEyeBallY = Math.cos(tSec * 0.95) * 0.42;
         base.ParamBodyAngleX += Math.sin(tSec * 0.85 - 0.3) * 8;
         base.ParamBodyAngleZ += Math.sin(tSec * 0.62 - 0.25) * 5;
-        if (actionId === 'idle') {
-          const wBeat = 0.5 + 0.5 * Math.sin(tSec * 1.1);
-          base.ParamWingLSpread = 0.14 + wBeat * 0.42;
-          base.ParamWingRSpread = 0.14 + wBeat * 0.42;
-          base.ParamForearmL = Math.sin(tSec * 1.1 - 0.35) * 0.28;
-          base.ParamForearmR = Math.sin(tSec * 1.1 - 0.35) * 0.28;
-          base.ParamWingLFlap = Math.sin(tSec * 1.1 - 0.55) * 0.35;
-          base.ParamWingRFlap = Math.sin(tSec * 1.1 - 0.55) * 0.35;
-          base.ParamTailSpread = 0.28 + wBeat * 0.36;
-        }
       } else if (mode === 'webcam') {
         if (mockTrackingRef.current?.enabled) {
           const mock = mockTrackingRef.current;
-          Object.assign(base, mock.params);
+          trackedParams = mock.params;
           allowAutoBlink = false;
           drawHolisticOverlay(mock.faceLandmarks, mock.poseLandmarks, trackingConfigRef.current.privacyMode);
           if (now - uiSyncMark > 120) setTelemetry(mock.telemetry);
         } else if (trackerRef.current.isRunning()) {
           const { params: tracked, telemetry: tel } = trackerRef.current.step(trackingConfigRef.current);
           if (tracked) {
-            Object.assign(base, tracked);
+            trackedParams = tracked;
             if (tel.faceDetected) allowAutoBlink = false;
           }
           if (trackingConfigRef.current.showLandmarks || trackingConfigRef.current.privacyMode) {
@@ -962,6 +637,8 @@ export function App() {
           if (now - uiSyncMark > 120) setTelemetry(tel);
         }
       }
+
+      motionRef.current.apply(dt, actionId, mode, base, now * 0.001, trackedParams);
 
       if (audioActiveRef.current) {
         const vol = audioRef.current.getMouthOpen();
@@ -1158,7 +835,7 @@ export function App() {
   // Deterministic QA & Automation Hook
   useEffect(() => {
     (window as unknown as Record<string, unknown>).__LIVE2D_STUDIO__ = {
-      setMode: (m: TrackingMode) => setTrackingMode(m),
+      setMode: selectMode,
       setAction: (a: ActionMotionId) => handleSelectAction(a),
       setExpression: (id: string) => handleSelectExpression(id),
       setBg: (bg: RenderOptions['backgroundStyle']) =>
@@ -1183,7 +860,7 @@ export function App() {
           setTelemetry(IDLE_TELEMETRY);
           return;
         }
-        setTrackingMode('webcam');
+        selectMode('webcam');
         setTrackingConfig((p) => ({
           ...p,
           mode: 'webcam',
@@ -1221,7 +898,7 @@ export function App() {
         params: liveParamsRef.current,
       }),
     };
-  }, [handleSelectAction, handleSelectExpression, manifest]);
+  }, [handleSelectAction, handleSelectExpression, manifest, selectMode]);
 
   const bgClass =
     renderOptions.backgroundStyle === 'dark'

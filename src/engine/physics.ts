@@ -215,14 +215,13 @@ export class Live2DPhysicsEngine {
       //   -> Tier 3 (Primary Crimson Flight Feathers / Outer Hip Blades / Outer Flaring Tail)!
       const breathCentered = (out.ParamBreath - 0.5) * 2.0; // -1..+1
       const wingBreathBoost = ((out.ParamWingLSpread + out.ParamWingRSpread) * 0.5) * 0.35;
-      const featherTarget = (breathCentered * 0.85 + updraft * 0.8 + wingBreathBoost) * featherMult;
-      const featherImpulse =
+      const featherTarget = (breathCentered * 0.52 + updraft * 0.8 + wingBreathBoost) * featherMult;
+      const featherImpulse = 7 * featherMult * Math.tanh(
         (vBreath * 0.42 +
           vhy * 0.85 +
           (Math.abs(vwl) + Math.abs(vwr)) * 0.55 +
-          (Math.abs(vfl) + Math.abs(vfr)) * 0.35) *
-        14 *
-        featherMult;
+          (Math.abs(vfl) + Math.abs(vfr)) * 0.35) / 2
+      );
       const [fb1, fb2, fb3] = this.featherBreathChain.step(
         dt,
         featherTarget,
@@ -239,8 +238,12 @@ export class Live2DPhysicsEngine {
         (breathCentered * 0.28 + out.ParamWingLFlap * 0.45 + breeze2 * 0.9) * featherMult;
       const wingRTarget =
         (breathCentered * 0.28 + out.ParamWingRFlap * 0.45 - breeze2 * 0.9) * featherMult;
-      const wingLImpulse = (-vwl * 1.45 - vfl * 1.15 - vhy * 1.15 - vbz * 0.04) * 16 * featherMult;
-      const wingRImpulse = (-vwr * 1.45 - vfr * 1.15 - vhy * 1.15 + vbz * 0.04) * 16 * featherMult;
+      // A fast downstroke should trail the elbow without holding the tip
+      // against the pendulum limit throughout the return stroke.
+      const wingImpulse = (shoulder: number, elbow: number, roll: number) =>
+        8 * featherMult * Math.tanh((-shoulder * 1.45 - elbow * 1.15 - vhy * 1.15 + roll * 0.04) / 2);
+      const wingLImpulse = wingImpulse(vwl, vfl, -vbz);
+      const wingRImpulse = wingImpulse(vwr, vfr, vbz);
       const [wtL] = this.wingTipLChain.step(dt, wingLTarget, wingLImpulse, kMult * 0.9, dMult * 0.92);
       const [wtR] = this.wingTipRChain.step(dt, wingRTarget, wingRImpulse, kMult * 0.9, dMult * 0.92);
       out.ParamWingTipL = wtL;
@@ -248,7 +251,7 @@ export class Live2DPhysicsEngine {
 
       // === C. SILKY PEARL-WHITE HAIR CHAINS ===
       const headGravityTilt = (-out.ParamAngleZ / 30) * 0.72 + (-out.ParamBodyAngleZ / 15) * 0.35;
-      const hairImpulse = (-vx * 0.017 - vz * 0.025 - vbz * 0.032 - vhx * 0.55) * 16;
+      const hairImpulse = (-vx * 0.017 - vz * 0.025 - vbz * 0.032 - vhx * 0.55) * 5;
 
       const [hf] = this.hairFrontChain.step(
         dt,
@@ -285,16 +288,16 @@ export class Live2DPhysicsEngine {
       const [laceUp] = this.laceUpperChain.step(
         dt,
         laceBaseTarget,
-        hairImpulse * 1.35 * clothMult,
+        hairImpulse * 1.05 * clothMult,
         kMult * 0.85,
         dMult * 0.85
       );
       const [laceLow] = this.laceLowerChain.step(
         dt,
         laceLowerTarget,
-        hairImpulse * 1.55 * clothMult,
+        hairImpulse * 0.82 * clothMult,
         kMult * 0.78,
-        dMult * 0.82
+        dMult * 1.1
       );
       out.ParamLaceUpper = laceUp;
       out.ParamLaceLower = laceLow;
@@ -317,14 +320,14 @@ export class Live2DPhysicsEngine {
         (-out.ParamBodyAngleX / 18) * 0.26 -
         out.ParamHipX * 0.35;
       const clothImpulse =
-        (-vbx * 0.042 - vbz * 0.055 - vhx * 1.25 - vx * 0.008 + (vfl - vfr) * 0.25) * 18 * clothMult;
+        (-vbx * 0.042 - vbz * 0.055 - vhx * 1.25 - vx * 0.008 + (vfl - vfr) * 0.25) * 3.2 * clothMult;
 
       const [, silkTip] = this.silkChain.step(
         dt,
         (bodyGravityTilt * 1.15 + breeze1 * 1.55) * clothMult,
-        clothImpulse * 1.28,
+        clothImpulse * 0.78,
         kMult * 0.85,
-        dMult * 0.88
+        dMult * 1.5
       );
       out.ParamSilkSway = silkTip;
 
@@ -343,7 +346,7 @@ export class Live2DPhysicsEngine {
         (bodyGravityTilt * 1.08 + breeze2 * 1.35) * featherMult,
         clothImpulse * 1.12,
         kMult * 0.88,
-        dMult * 0.9
+        dMult * 1.35
       );
       out.ParamTailSway = tailTip;
     }

@@ -814,8 +814,9 @@ export class Live2DWebGLRenderer {
       const hoverFactor = smoothstep(0.08, 0.85, hipY);
       const crouchFactor = clamp(-hipY, 0, 1);
       const splitFactor = smoothstep(0.65, 1.45, Math.max(p.ParamLegL, p.ParamLegR));
-      const effKnee = clamp(kneeBend + hoverFactor * 0.14, 0, 1.15);
-      const squatCompress = crouchFactor * effKnee * (1 - splitFactor);
+      const effKnee = clamp(kneeBend + hoverFactor * 0.14, 0, 1.15) * (1 - splitFactor);
+      const squatCompress = crouchFactor * effKnee;
+      const tuck = effKnee * (1 - smoothstep(0, 0.25, crouchFactor));
 
       // Hip angle: crisp outward diamond thigh during deep squat + full 80° horizontal splits (一字马!)
       // Remember: (-side * +deg) swings viewer-left (side=-1) outward left (+rad) and viewer-right (side=+1) outward right (-rad)!
@@ -825,48 +826,65 @@ export class Live2DWebGLRenderer {
       const shinScale = 1 - squatCompress * 0.14;
       const kneePivotY = hipJ.y + (kneeY - hipJ.y) * thighScale;
 
+      // Project this continuous mesh through hip, knee and ankle in model
+      // space. Below the ankle a planted talon stays still even as the pelvis
+      // rolls, breathes or follows the cursor. Only the passing foot tucks in.
+      const lift = side < 0 ? p.footLiftR : p.footLiftL;
+      const [hipXWorld, hipYWorld] = applyPelvis(hipJ.x, hipJ.y);
+      const kneeDx = (hipXWorld - hipJ.x) * 0.55 +
+        side * (kneeY - hipJ.y) * Math.sin((legSwing * 52 + squatCompress * 16) * DEG2RAD);
+      const kneeDy = (hipYWorld - hipJ.y) * 0.57 - effKnee * 20 - lift * 24;
+      // The ankle tucks while the knee flexes, then the toes level
+      // before landing. Equal heights on the way up and down differ.
+      const ankleDx = -side * Math.min(lift, 1) * (3 + effKnee * 7);
+      const toeDrop = Math.min(lift, 1) * effKnee * 15;
+      const shinAngle = side * (44 * squatCompress + 4.2 * tuck) * DEG2RAD;
+
       for (let i = 0; i < count; i++) {
         const x0 = base[i * 2];
         const y0 = base[i * 2 + 1];
+        if (p.footLock > 0) {
+          const thigh = clamp((y0 - hipJ.y) / (kneeY - hipJ.y), 0, 1);
+          const shin = clamp((y0 - kneeY) / (ankleY - 32 - kneeY), 0, 1);
+          const knee = thigh - shin;
+          const [px, py] = applyPelvis(x0, y0);
+          const depth = (x0 - hipJ.x) * effKnee * 0.055;
+          const toe = smoothstep(ankleY, meta.bounds.y + meta.bounds.h, y0);
+          out[i * 2] = x0 + (px - x0) * (1 - thigh) + (kneeDx + depth) * knee + ankleDx * shin;
+          out[i * 2 + 1] = y0 + (py - y0) * (1 - thigh) + kneeDy * knee - (lift * 82 - toeDrop * toe) * shin;
+          if (p.footLock === 1) continue;
+        }
+
+        // Free leg for capture, aerial poses and splits. Counter-rotation
+        // follows actual flexion, so even a wide hip angle cannot snap the
+        // shin upright when a small knee bend first enters the blend.
         let lx = x0;
         let ly = y0;
-
-        // Ground-pinned deep squat foreshortening: thigh angles outward, shin counter-rotates cleanly back vertical so talons stay planted!
-        if (squatCompress > 0.005) {
-          const shinT = smoothstep(kneeY - 38, kneeY + 42, y0);
-          if (y0 <= kneeY) {
-            ly = hipJ.y + (y0 - hipJ.y) * thighScale;
-          } else {
-            ly = kneePivotY + (y0 - kneeY) * shinScale;
-          }
-          // Counter-rotate shin strictly around the exact knee joint so golden shins drop vertically to floor-pinned talons!
-          const shinCounterDeg = side * (hipOutDeg * 1.03) * shinT;
-          [lx, ly] = rotate2D(lx, ly, hipJ.x, kneePivotY, shinCounterDeg * DEG2RAD);
-        } else if (effKnee > 0.005 && splitFactor < 0.5) {
-          // Graceful runway / airborne knee lift & sleek inward-tapered shin tuck (ZERO duck-footed 外八字!)
-          const kBlend = smoothstep(kneeY - 60, kneeY + 80, ly);
-          const shinAngle = side * effKnee * 4.2 * kBlend * DEG2RAD; // +side = gently INWARD toward catwalk centerline!
-          [lx, ly] = rotate2D(lx, ly, hipJ.x, kneeY, shinAngle);
-          // Smooth upward perspective lift of stepping thigh/shin + subtle 3D step-forward scale
+        if (effKnee > 0) {
+          ly = y0 <= kneeY
+            ? hipJ.y + (y0 - hipJ.y) * thighScale
+            : kneePivotY + (y0 - kneeY) * shinScale;
+          const kBlend = smoothstep(kneeY - 60, kneeY + 80, y0);
+          [lx, ly] = rotate2D(lx, ly, hipJ.x, kneePivotY, shinAngle * kBlend);
           const thighLift = smoothstep(hipJ.y + 40, kneeY, y0);
-          ly -= effKnee * (14.0 * thighLift + 32.0 * kBlend);
-          lx -= side * effKnee * 5.0 * kBlend;
-          const stepScale = 1 + effKnee * 0.026 * smoothstep(hipJ.y + 30, ankleY, y0);
+          ly -= tuck * (14 * thighLift + 32 * kBlend);
+          lx -= side * tuck * 5 * kBlend;
+          const stepScale = 1 + tuck * 0.026 * smoothstep(hipJ.y + 30, ankleY, y0);
           lx = hipJ.x + (lx - hipJ.x) * stepScale;
           const talonT = smoothstep(ankleY - 40, 1740, y0);
-          ly += (hoverFactor + effKnee * 0.45) * talonT * 9.0;
+          ly += (hoverFactor + tuck * 0.45) * talonT * 9;
         }
 
         // Rotate full leg cleanly from seamless porcelain hip ball-joint dome
         let [hx, hy] = rotate2D(lx, ly, hipJ.x, hipJ.y, hipRotRad);
         // Gently nest rounded hip dome behind feather_pelvis_center during full 155° splits (一字马!)
-        if (splitFactor > 0.01) {
+        if (splitFactor > 0) {
           hx -= side * splitFactor * 5.0;
           hy -= splitFactor * 7.0;
         }
         const [px, py] = applyPelvis(hx, hy);
-        out[i * 2] = px;
-        out[i * 2 + 1] = py;
+        out[i * 2] = px + (out[i * 2] - px) * p.footLock;
+        out[i * 2 + 1] = py + (out[i * 2 + 1] - py) * p.footLock;
       }
       return;
     }
