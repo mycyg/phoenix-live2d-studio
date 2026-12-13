@@ -8,7 +8,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { createTrace } from './pathTracing';
 
-export const phoenixAssetVersion = 'ce9234b923f6';
+export const phoenixAssetVersion = '421d40630aca';
 
 export const poses = ['Poise', 'Idle', 'Walk', 'Wave', 'Spread'] as const;
 export type Pose = typeof poses[number];
@@ -266,7 +266,8 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean, onTra
     const portrait = which === 'face';
     const hero = pose === 'Poise';
     const centerX = pose === 'Wave' ? .32 : hero ? -.14 : 0;
-    targetWidth = portrait ? 1.04 : ({ Poise: 1.46, Idle: 1.22, Walk: 1.31, Wave: 2.06, Spread: 2.6 })[pose];
+    // The flared train extends beyond the tucked wings in the resting poses.
+    targetWidth = portrait ? 1.04 : ({ Poise: 1.55, Idle: 1.55, Walk: 1.55, Wave: 2.06, Spread: 2.6 })[pose];
     aim.set(centerX, hero ? .80 : .84, hero ? -.23 : -.08);
     if (hero && (which === 'front' || which === 'back')) aim.x = .025;
     if (portrait) aim.set(hero ? -.075 : 0, 1.54, .015);

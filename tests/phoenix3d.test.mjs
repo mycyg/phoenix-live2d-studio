@@ -26,11 +26,15 @@ test('the packed model loads with textured, weighted meshes and the gallery acti
   scene.traverse(o => {
     if (!o.isMesh) return;
     assert.ok(o.isSkinnedMesh, o.name);
-    if (o.material.map?.image?.width) textures.add(o.material.map);
+    for (const map of [o.material.map, o.material.emissiveMap, o.material.normalMap]) {
+      if (map) {
+        assert.ok(map.image?.width && map.image?.height, o.name);
+        textures.add(map.image);
+      }
+    }
     if (o.material.normalMap?.image?.width) {
       assert.ok(o.material.map?.image?.width, o.name);
       assert.ok(o.geometry.attributes.uv && o.geometry.attributes.normal, o.name);
-      textures.add(o.material.normalMap);
       plumage.delete(o.material.name);
     }
     const { skinIndex: indices, skinWeight: weights } = o.geometry.attributes;
