@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createTailFire } from './tailFire';
 import type { createTrace } from './pathTracing';
 
-export const phoenixAssetVersion = '017bfc37945e';
+export const phoenixAssetVersion = '743b12b8ed62';
 
 export const poses = ['Poise', 'Idle', 'Walk', 'Wave', 'Spread'] as const;
 export type Pose = typeof poses[number];
@@ -270,7 +270,7 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean, onTra
     const hero = pose === 'Poise';
     const centerX = pose === 'Wave' ? .32 : hero ? -.14 : 0;
     // The flared train extends beyond the tucked wings in the resting poses.
-    targetWidth = portrait ? 1.04 : ({ Poise: 1.55, Idle: 1.55, Walk: 1.55, Wave: 2.06, Spread: 2.6 })[pose];
+    targetWidth = portrait ? 1.04 : ({ Poise: 1.55, Idle: 1.55, Walk: 1.55, Wave: 2.06, Spread: 3.20 })[pose];
     aim.set(centerX, hero ? .80 : .84, hero ? -.23 : -.08);
     if (hero && (which === 'front' || which === 'back')) aim.x = .025;
     if (portrait) aim.set(hero ? -.075 : 0, 1.54, .015);
