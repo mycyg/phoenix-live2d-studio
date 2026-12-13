@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Focus, Maximize, Minus, Pause, Play, Plus } from 'lucide-react';
 import { useI18n } from '../i18n/translations';
-import { createGallery, poses, type Pose, type View } from './scene';
+import { createGallery, lighting, poses, type Lighting, type Pose, type TraceStatus, type View } from './scene';
 import './gallery.css';
 
 export default function PhoenixStage() {
@@ -10,6 +10,15 @@ export default function PhoenixStage() {
   const labels = zh
     ? { Poise: '凌空', Idle: '静立', Walk: '行走', Wave: '招手', Spread: '展翼' }
     : { Poise: 'Soar', Idle: 'Idle', Walk: 'Walk', Wave: 'Wave', Spread: 'Spread' };
+  const lights = zh
+    ? { natural: '自然光', warm: '暖顶光', moon: '冷月', studio: '棚拍' }
+    : { natural: 'Daylight', warm: 'Warm top', moon: 'Moon', studio: 'Studio' };
+  const [light, setLight] = useState<Lighting>('natural');
+  const [still, setStill] = useState<Lighting | null>(null);
+  const [missingFrame, setMissingFrame] = useState(false);
+  const [shadows, setShadows] = useState(true);
+  const [trace, setTrace] = useState<TraceStatus>('off');
+  const tracing = trace === 'loading' || typeof trace === 'number';
   const reduced = useRef(matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [pose, setPose] = useState<Pose>('Poise');
   const [paused, setPaused] = useState(reduced.current);
@@ -28,7 +37,7 @@ export default function PhoenixStage() {
     let mounted = true;
     async function start() {
       try {
-        const player = createGallery(canvas.current!, reduced.current);
+        const player = createGallery(canvas.current!, reduced.current, setTrace);
         gallery.current = player;
         await player.load();
         if (mounted) setStatus('ready');
@@ -55,33 +64,96 @@ export default function PhoenixStage() {
   function changeView(view: View) {
     gallery.current?.view(view);
   }
+  function selectLight(name: Lighting) {
+    if (still) {
+      setMissingFrame(false);
+      setStill(name);
+    } else {
+      gallery.current?.illuminate(name);
+      setLight(name);
+    }
+  }
+  function changeMode(mode: 'live' | 'trace' | 'still') {
+    const player = gallery.current;
+    if (mode === 'trace') void player?.startTrace();
+    else player?.stopTrace();
+    player?.pause(mode === 'still' || paused);
+    setMissingFrame(false);
+    setStill(mode === 'still' ? still ?? (light === 'natural' ? 'studio' : light) : null);
+  }
   const pauseLabel = paused ? (zh ? '继续' : 'Play') : (zh ? '暂停' : 'Pause');
   const closeLabel = zh ? '面部特写' : 'Portrait';
+  const traceMessage = trace === 'loading' ? (zh ? '动作已定格，正在准备光追…' : 'Pose frozen · Preparing path tracer…')
+    : trace === 0 ? (zh ? '实时预览 · 等待首轮采样' : 'Live preview · Waiting for first sample')
+    : typeof trace === 'number' ? (zh ? `路径追踪 · 已采样 ${trace} 次` : `Path tracing · ${trace} spp`)
+    : trace === 'unsupported' ? (zh ? '设备不支持光追所需的浮点纹理，已保留实时渲染。' : 'Required floating-point textures unavailable. Using real-time rendering.')
+    : trace === 'failed' ? (zh ? '光追加载或渲染失败，已切回实时渲染。' : 'Path tracing failed. Switched to real-time rendering.')
+    : '';
   return (
-    <main className="phoenix-gallery">
+    <main className="phoenix-gallery" data-light={still ?? light}>
       <header>
         <a href="#2d"><ArrowLeft size={17} aria-hidden="true" /> Live2D</a>
         <h1>{title}<span>3D</span></h1>
+        <div className="phoenix-controls phoenix-lights">
+          <fieldset disabled={!still && status !== 'ready'}>
+            <legend className="sr-only">{zh ? '灯光' : 'Lighting'}</legend>
+            {(Object.keys(lighting) as Lighting[]).map(name => still && name === 'natural' ? null : (
+              <button key={name} aria-pressed={(still ?? light) === name} onClick={() => selectLight(name)}>
+                <span aria-hidden="true" className={`light-swatch ${name}`} />{lights[name]}
+              </button>
+            ))}
+            {!still && <button aria-pressed={shadows} className="phoenix-shadow"
+              onClick={() => { gallery.current?.shadows(!shadows); setShadows(!shadows); }}>
+              {zh ? '阴影' : 'Shadows'}
+            </button>}
+          </fieldset>
+          <fieldset>
+            <legend className="sr-only">{zh ? '渲染' : 'Rendering'}</legend>
+            <button aria-pressed={!tracing && !still} onClick={() => changeMode('live')}>
+              {zh ? '实时' : 'Real-time'}
+            </button>
+            <button disabled={status !== 'ready'} aria-pressed={tracing} aria-describedby="trace-state"
+              onClick={() => changeMode('trace')}>
+              {zh ? '光追' : 'Path trace'}
+            </button>
+            <button aria-pressed={!!still} onClick={() => changeMode('still')}>
+              {zh ? 'Cycles 静帧' : 'Cycles stills'}
+            </button>
+          </fieldset>
+        </div>
       </header>
       <div className="phoenix-view">
-        <canvas ref={canvas} role="img" aria-label={title + ' · ' + labels[pose]} aria-describedby="view-gestures" />
-        {status === 'loading' && (
-          <label className="phoenix-message">{zh ? '正在载入白凰 3D…' : 'Loading Celestial Phoenix 3D…'}<progress /></label>
+        <canvas ref={canvas} role="img" aria-label={title + ' · ' + labels[pose]} aria-describedby="view-gestures"
+          style={{ visibility: still ? 'hidden' : 'visible' }} />
+        {still && (missingFrame
+          ? <p className="phoenix-message" role="alert">{zh ? '静帧加载失败，请重新选择灯光。' : 'Image unavailable. Select a light to retry.'}</p>
+          : <img key={still} src={`./phoenix/lighting/cycles-${still}.webp`} alt={title + ' · ' + lights[still]}
+              onError={() => setMissingFrame(true)} />)}
+        {!still && status === 'loading' && (
+          <label className="phoenix-message" htmlFor="phoenix-loading">
+            {zh ? '正在载入白凰 3D…' : 'Loading Celestial Phoenix 3D…'}<progress id="phoenix-loading" />
+          </label>
         )}
-        {status === 'failed' && (
+        {!still && status === 'failed' && (
           <div className="phoenix-message" role="alert">
-            {zh ? '模型载入失败，请检查网络和 WebGL 支持。' : 'Check your connection and WebGL support.'}
+            {zh ? '无法载入 3D，请检查网络和 WebGL 支持，或选择 Cycles 静帧。' : 'Check your connection and WebGL support, or view Cycles stills.'}
             <button onClick={() => { setStatus('loading'); setAttempt(a => a + 1); }}>
               {zh ? '重新载入' : 'Retry'}
             </button>
           </div>
         )}
       </div>
-      <footer>
+      {still ? (
+        <footer><p>{zh ? 'Blender Cycles 离线渲染 · 凌空' : 'Rendered offline in Blender Cycles · Soar'}</p></footer>
+      ) : <footer>
+        <div id="trace-state" aria-live={tracing ? 'off' : 'polite'}>
+          {traceMessage}
+          {tracing && (zh ? ' · 选择「实时」恢复动作控制' : ' · Select Real-time to restore motion controls')}
+        </div>
         <p id="view-gestures">{zh ? '拖动旋转 · 滚轮或双指缩放 · 右键或双指平移' :
           'Drag to orbit · Scroll or pinch to zoom · Right-drag or use two fingers to pan'}</p>
         <div className="phoenix-controls">
-          <fieldset disabled={status !== 'ready'} aria-label={zh ? '动作' : 'Motion'}>
+          <fieldset disabled={status !== 'ready' || tracing} aria-label={zh ? '动作' : 'Motion'}>
             {poses.map(name => (
               <button key={name} aria-pressed={pose === name} onClick={() => select(name)}>{labels[name]}</button>
             ))}
@@ -108,7 +180,7 @@ export default function PhoenixStage() {
             </button>
           </fieldset>
         </div>
-      </footer>
+      </footer>}
     </main>
   );
 }

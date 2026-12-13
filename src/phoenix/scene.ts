@@ -1,14 +1,88 @@
 import {
-  AnimationAction, AnimationMixer, DirectionalLight, HemisphereLight,
-  Material, MathUtils, Mesh, MeshStandardMaterial, OrthographicCamera, Scene, SkinnedMesh,
+  AnimationAction, AnimationMixer, CanvasTexture, CircleGeometry, DirectionalLight, HemisphereLight,
+  Material, MathUtils, Mesh, MeshStandardMaterial, NeutralToneMapping, OrthographicCamera,
+  PCFShadowMap, Scene, SkinnedMesh,
   Spherical, Texture, Vector3, WebGLRenderer, type Object3D,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { createTrace } from './pathTracing';
 
 export const poses = ['Poise', 'Idle', 'Walk', 'Wave', 'Spread'] as const;
 export type Pose = typeof poses[number];
 export type View = 'front' | 'side' | 'back' | 'face' | 'reset';
+export const lighting = {
+  natural: {
+    key: [0xfff1dd, 2.18, -3, 5, 4], rim: [0xffe6d7, 1.45, 3, 2, -4],
+    fill: [0xdce8ff, .7, 2, -.1, 3], sky: [0xf5f8ff, 0xe3ccd1, 1.22],
+  },
+  warm: {
+    key: [0xffbd78, 3.5, 1.3, 6, 1.6], rim: [0xff9350, 2.35, -3, 2, -4],
+    fill: [0xffdbbe, .88, -2, 0, 3], sky: [0xffe4cb, 0xc98b88, .88],
+  },
+  moon: {
+    key: [0x96c8ff, 2.65, 4, 4, 1], rim: [0x7cbaff, 3.5, -3, 3, -4],
+    fill: [0xa69ffe, .76, -3, 1, 4], sky: [0xadbfff, 0x786493, .76],
+  },
+  studio: {
+    key: [0xfffbf9, 2.05, 3.6, 3.1, 5], rim: [0xebebff, 2.3, 2, 2, -4],
+    fill: [0xffebfa, 1.45, -4, 2, 1], sky: [0xffffff, 0xd8d6ea, 1.05],
+  },
+} as const;
+export type Lighting = keyof typeof lighting;
+export type TraceStatus = 'off' | 'loading' | 'unsupported' | 'failed' | number;
+
+function lightRig(scene: Scene) {
+  const key = new DirectionalLight();
+  const rim = new DirectionalLight();
+  const fill = new DirectionalLight();
+  const sky = new HemisphereLight();
+  key.target.position.y = .8;
+  key.castShadow = true;
+  const { shadow } = key;
+  shadow.mapSize.set(2048, 2048);
+  Object.assign(shadow.camera, { left: -1.65, right: 1.65, top: 1.65, bottom: -1.65, near: .1, far: 10 });
+  shadow.camera.updateProjectionMatrix();
+  shadow.normalBias = .0018;
+  shadow.bias = -.00012;
+  shadow.radius = 3;
+  const fade = document.createElement('canvas');
+  fade.width = fade.height = 256;
+  const context = fade.getContext('2d')!;
+  const gradient = context.createRadialGradient(128, 128, 14, 128, 128, 128);
+  gradient.addColorStop(0, '#fff');
+  gradient.addColorStop(.45, '#909090');
+  gradient.addColorStop(1, '#000');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 256, 256);
+  const alphaMap = new CanvasTexture(fade);
+  const ground = new Mesh(new CircleGeometry(2.35, 96),
+    new MeshStandardMaterial({ color: 0x514c58, roughness: .94, alphaMap, transparent: true, depthWrite: false }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -.001;
+  ground.receiveShadow = true;
+  scene.add(key, key.target, rim, fill, sky, ground);
+  function set(name: Lighting) {
+    const preset = lighting[name];
+    for (const [light, [color, intensity, x, y, z]] of [
+      [key, preset.key], [rim, preset.rim], [fill, preset.fill],
+    ] as const) {
+      light.color.setHex(color);
+      light.intensity = intensity;
+      light.position.set(x, y, z);
+    }
+    sky.color.setHex(preset.sky[0]);
+    sky.groundColor.setHex(preset.sky[1]);
+    sky.intensity = preset.sky[2];
+  }
+  set('natural');
+  return { key, sky, set, dispose() {
+    shadow.dispose();
+    alphaMap.dispose();
+    ground.geometry.dispose();
+    ground.material.dispose();
+  } };
+}
 
 // Match the painted contribution in the Blender study. Keep the metal, silk
 // and feather sheen in the standard glTF lighting path.
@@ -32,14 +106,18 @@ function portraitMaterials(model: Object3D, key: DirectionalLight) {
     if (mat.name !== 'Portrait' || !head || !mesh.geometry.hasAttribute('_face_sdf')) return;
 
     const across = new Vector3();
-    const direction = key.position.clone().normalize();
+    const direction = new Vector3();
     const offset = { value: 0 };
+    const enabled = { value: true };
     mesh.onBeforeRender = () => {
       across.setFromMatrixColumn(head.matrixWorld, 0).normalize();
+      direction.subVectors(key.position, key.target.position).normalize();
+      enabled.value = key.castShadow;
       offset.value = 30 * across.dot(direction);
     };
     mat.onBeforeCompile = shader => {
       shader.uniforms.faceKey = offset;
+      shader.uniforms.faceShadows = enabled;
       shader.vertexShader = `attribute vec3 _face_sdf;
         varying vec2 cheekDistance;
         ${shader.vertexShader}`.replace('#include <begin_vertex>', `
@@ -47,11 +125,12 @@ function portraitMaterials(model: Object3D, key: DirectionalLight) {
           cheekDistance = _face_sdf.xy;
         `);
       shader.fragmentShader = `uniform float faceKey;
+        uniform bool faceShadows;
         varying vec2 cheekDistance;
         ${shader.fragmentShader}`.replace('#include <emissivemap_fragment>', `
           #include <emissivemap_fragment>
           float boundary = min(cheekDistance.x + faceKey, cheekDistance.y - faceKey);
-          float lit = smoothstep(-12.7, -9.3, boundary);
+          float lit = faceShadows ? smoothstep(-12.7, -9.3, boundary) : 1.;
           totalEmissiveRadiance *= mix(vec3(.88, .66, .63), vec3(1.), lit);
         `);
     };
@@ -76,8 +155,12 @@ function disposeModel(model: Object3D) {
   }
 }
 
-export function createGallery(canvas: HTMLCanvasElement, reduced: boolean) {
+export function createGallery(canvas: HTMLCanvasElement, reduced: boolean, onTrace: (status: TraceStatus) => void) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = .96;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
   const scene = new Scene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, .01, 15);
   const orbit = new OrbitControls(camera, canvas);
@@ -90,16 +173,10 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean) {
   orbit.maxZoom = 10;
   orbit.zoomToCursor = true;
   orbit.target.set(-.18, .80, -.18);
-  camera.position.copy(orbit.target).add(new Vector3(-3, .16, 3.6));
+  camera.position.copy(orbit.target).add(new Vector3(-3, .62, 3.6));
   orbit.update();
 
-  const key = new DirectionalLight(0xfff4eb, 1.64);
-  key.position.set(-3, 5, 4);
-  const rim = new DirectionalLight(0xffeedf, 1.48);
-  rim.position.set(3, 2, -4);
-  const fill = new DirectionalLight(0xe4eaff, .61);
-  fill.position.set(2, -.4, 3);
-  scene.add(key, rim, fill, new HemisphereLight(0xfffcff, 0xe3ccd1, 1.47));
+  const rig = lightRig(scene);
 
   let disposed = false;
   let model: Object3D | undefined;
@@ -113,6 +190,44 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean) {
   let targetWidth = width;
   let framing = false;
   let dirty = true;
+  let tracing = false;
+  let trace: ReturnType<typeof createTrace> | undefined;
+  let samples = 0;
+  let lightingChanged = false;
+  let shadowsChanged = false;
+  function stopTrace(status: TraceStatus = 'off') {
+    tracing = false;
+    trace?.dispose();
+    trace = undefined;
+    samples = 0;
+    dirty = true;
+    onTrace(status);
+  }
+  function traceFailed(error: unknown) {
+    console.error('Phoenix path tracing', error);
+    stopTrace('failed');
+    renderer.setRenderTarget(null);
+    renderer.setScissorTest(false);
+    renderer.autoClear = true;
+  }
+  async function startTrace() {
+    if (tracing || !model) return;
+    if (!renderer.extensions.has('EXT_color_buffer_float') || !renderer.extensions.has('OES_texture_float_linear')) {
+      onTrace('unsupported');
+      return;
+    }
+    tracing = true;
+    onTrace('loading');
+    try {
+      const { createTrace } = await import('./pathTracing');
+      if (disposed || !tracing || trace) return;
+      trace = createTrace(renderer, scene, camera, rig.sky);
+      lightingChanged = shadowsChanged = false;
+      onTrace(0);
+    } catch (error) {
+      if (!disposed && tracing) traceFailed(error);
+    }
+  }
   const aim = new Vector3();
   const offset = new Vector3();
   const spherical = new Spherical();
@@ -152,7 +267,7 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean) {
     azimuth = orbit.getAzimuthalAngle();
     if (which === 'reset') {
       azimuth = -.69;
-      polar -= .037;
+      polar -= .132;
     } else if (which) {
       azimuth = which === 'back' ? Math.PI : which === 'side' ? -Math.PI / 2 : 0;
     }
@@ -185,7 +300,7 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean) {
       return;
     }
     model = gltf.scene;
-    portraitMaterials(model, key);
+    portraitMaterials(model, rig.key);
     mixer = new AnimationMixer(model);
     for (const name of poses) {
       const clip = gltf.animations.find(item => item.name === name);
@@ -195,7 +310,10 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean) {
       actions.set(name, mixer.clipAction(clip));
     }
     model.traverse(object => {
-      if (object instanceof SkinnedMesh) object.frustumCulled = false;
+      if (object instanceof SkinnedMesh) {
+        object.frustumCulled = false;
+        object.castShadow = object.receiveShadow = true;
+      }
     });
     scene.add(model);
     play(pose);
@@ -208,7 +326,7 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean) {
     const dt = Math.min(.08, Math.max(0, (now - last) / 1000));
     last = now;
     if (!model || disposed) return;
-    if (!paused) mixer?.update(dt);
+    if (!paused && !tracing) mixer?.update(dt);
     if (framing) {
       spherical.setFromVector3(offset.subVectors(camera.position, orbit.target));
       const travel = MathUtils.euclideanModulo(azimuth - spherical.theta + Math.PI, 2 * Math.PI) - Math.PI;
@@ -225,13 +343,43 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean) {
       if (k === 1) framing = false;
     }
     orbit.update(dt);
-    if (!paused || dirty) {
+    if (trace) {
+      try {
+        if (lightingChanged) trace.lights();
+        if (shadowsChanged) trace.shadows();
+        if (dirty) trace.updateCamera();
+        lightingChanged = shadowsChanged = dirty = false;
+        const count = trace.sample();
+        if (count !== samples) onTrace(count);
+        samples = count;
+        return;
+      } catch (error) {
+        traceFailed(error);
+      }
+    }
+    if ((!paused && !tracing) || dirty) {
       renderer.render(scene, camera);
       dirty = false;
     }
   });
   return {
-    load, view, play,
+    load, view, play, startTrace, stopTrace,
+    illuminate(name: Lighting) {
+      rig.set(name);
+      lightingChanged = true;
+      dirty = true;
+    },
+    shadows(value: boolean) {
+      rig.key.castShadow = value;
+      model?.traverse(object => {
+        if (object instanceof Mesh && object.material instanceof MeshStandardMaterial) {
+          // WebGLPathTracer reads shadow visibility from the material.
+          Object.assign(object.material, { castShadow: value });
+        }
+      });
+      shadowsChanged = true;
+      dirty = true;
+    },
     pause(value: boolean) { paused = value; },
     magnify(factor: number) {
       framing = false;
@@ -245,8 +393,10 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean) {
       renderer.setAnimationLoop(null);
       resize.disconnect();
       orbit.dispose();
+      trace?.dispose();
       mixer?.stopAllAction();
       if (model) disposeModel(model);
+      rig.dispose();
       renderer.dispose();
     },
   };

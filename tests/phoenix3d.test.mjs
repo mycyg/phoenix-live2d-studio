@@ -109,3 +109,29 @@ test('portrait shadows can change sides and the hanging hair moves relative to t
   assert.ok(travel.slice(1).every(d => d > .001), 'tips should move with secondary bones');
   mixer.stopAllAction();
 });
+
+test('the tail flame, weighted chain and scarf move relative to their roots even at rest', () => {
+  const clip = animations.find(a => a.name === 'Idle');
+  mixer.clipAction(clip).play();
+  const attachments = [
+    ['FXFireL10', 'FXFireL16', .01],
+    ['FXChainR20', 'FXChainR215', .002],
+    ['FXSilkL0', 'FXSilkL17', .01],
+  ];
+  try {
+    mixer.setTime(0);
+    scene.updateMatrixWorld(true);
+    const starts = attachments.map(([root, tip]) => position(tip).sub(position(root)));
+    const travel = starts.map(() => 0);
+    for (let i = 1; i <= 20; i++) {
+      mixer.setTime(clip.duration * i / 21);
+      scene.updateMatrixWorld(true);
+      attachments.forEach(([root, tip], n) => {
+        travel[n] = Math.max(travel[n], position(tip).sub(position(root)).distanceTo(starts[n]));
+      });
+    }
+    attachments.forEach(([, tip, minimum], n) => assert.ok(travel[n] > minimum, tip));
+  } finally {
+    mixer.stopAllAction();
+  }
+});

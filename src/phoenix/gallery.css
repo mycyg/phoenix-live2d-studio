@@ -1,25 +1,44 @@
 .phoenix-gallery {
   --gilt: #f3d9ab;
   --stroke: #edd5af36;
+  --glow: #454050;
+  --shade: #222331;
   height: 100%;
   color: #fffbf4;
   background:
-    radial-gradient(ellipse at 50% 40%, #454050 0%, #222331 49%, #10121c 91%),
+    radial-gradient(ellipse at 50% 40%, var(--glow) 0%, var(--shade) 49%, #10121c 91%),
     #131521;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(12rem, 1fr) auto;
   padding: max(.5rem, env(safe-area-inset-top)) max(.25rem, env(safe-area-inset-right))
            max(.85rem, env(safe-area-inset-bottom)) max(.25rem, env(safe-area-inset-left));
   container: gallery / inline-size;
   color-scheme: dark;
+  overflow: auto;
 }
+.phoenix-gallery[data-light="warm"] { --glow: #68483d; --shade: #32232b; }
+.phoenix-gallery[data-light="moon"] { --glow: #263a68; --shade: #141e3b; }
+.phoenix-gallery[data-light="studio"] { --glow: #625e6d; --shade: #32303f; }
 .phoenix-gallery header {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   padding-inline: clamp(.375rem, 3vw, 2.25rem);
 }
+.phoenix-gallery header a { justify-self: start; }
+.phoenix-lights { grid-column: 2; grid-row: 1; }
+.light-swatch {
+  inline-size: .72rem;
+  block-size: .72rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #2c223533;
+}
+.light-swatch.natural { background: linear-gradient(135deg, #fffde3, #98b6d7); }
+.light-swatch.warm { background: linear-gradient(#fff2c8, #ee7730); }
+.light-swatch.moon { background: linear-gradient(45deg, #4646ac, #a7e1ff); }
+.light-swatch.studio { background: linear-gradient(135deg, white 50%, #998dac 51%); }
 .phoenix-gallery h1 {
+  justify-self: end;
   font-family: "Songti SC", "Times New Roman", serif;
   font-size: clamp(1rem, 2vw, 1.35rem);
   letter-spacing: .08em;
@@ -41,6 +60,13 @@
   touch-action: none;
 }
 .phoenix-view canvas:active { cursor: grabbing; }
+.phoenix-view img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
 .phoenix-message {
   position: absolute;
   inset: 0;
@@ -53,6 +79,11 @@
 }
 .phoenix-message progress { accent-color: var(--gilt); block-size: .4rem; }
 .phoenix-gallery footer { text-align: center; }
+#trace-state {
+  color: var(--gilt);
+  font-size: .825rem;
+  font-variant-numeric: tabular-nums;
+}
 .phoenix-gallery footer p {
   font-size: .74rem;
   color: #d1c7bf;
@@ -97,9 +128,19 @@
   color: #322310;
   background-color: var(--gilt);
 }
-.phoenix-gallery button:disabled { opacity: .5; cursor: wait; }
+.phoenix-gallery button:disabled { opacity: .5; cursor: default; }
+.phoenix-gallery .phoenix-shadow { margin-inline-start: .5rem; }
+.phoenix-gallery .phoenix-shadow[aria-pressed="true"]:not(:hover) {
+  color: var(--gilt);
+  background: #f3d9ab17;
+  box-shadow: inset 0 0 0 1px #f3d9ab8c;
+}
 @media (pointer: coarse) {
   .phoenix-gallery :is(button, a) { min-inline-size: 44px; min-block-size: 44px; }
+}
+@container gallery (inline-size < 70rem) {
+  .phoenix-gallery header { grid-template-columns: 1fr auto; }
+  .phoenix-lights { grid-column: 1 / -1; grid-row: 2; }
 }
 @container gallery (inline-size < 45rem) {
   .phoenix-gallery :is(button, a) { padding-inline: .4rem; }
@@ -108,7 +149,11 @@
   .phoenix-controls { gap: .28rem; }
   .phoenix-gallery button { font-size: .76rem; }
 }
+@container gallery (inline-size < 30rem) {
+  .light-swatch { display: none; }
+  .phoenix-gallery header { padding-inline: 0; }
+}
 @media (max-height: 510px) {
-  .phoenix-gallery footer p { display: none; }
+  #view-gestures { display: none; }
   .phoenix-gallery { padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom); }
 }
