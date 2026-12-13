@@ -84,31 +84,36 @@ function lightRig(scene: Scene) {
   } };
 }
 
-// Match the painted contribution in the Blender study. Keep the metal, silk
-// and feather sheen in the standard glTF lighting path.
+// Hair and some feather trims retain the painted lift from the art pass.
+const trimLift: Record<string, number> = {
+  Crown: .65, Silver: .61, SilkShade: .46, Porcelain: .34,
+};
+
 function portraitMaterials(model: Object3D, key: DirectionalLight) {
-  const paint: Record<string, number> = {
-    Portrait: .86, Honey: .88, Ink: .88, Gilt: .91, Sepia: .80, Brow: .81, Rose: .87,
-    Crown: .65, Silver: .61, SilkShade: .46, Skin: .32, Porcelain: .34, EarL: .48, EarR: .48,
-  };
   const head = model.getObjectByName('Head');
   const processed = new Set<Material>();
+  const across = new Vector3();
+  const direction = new Vector3();
+  const offset = { value: 0 };
+  const enabled = { value: true };
   model.traverse(mesh => {
     if (!(mesh instanceof SkinnedMesh)) return;
     const mat = mesh.material;
-    if (!(mat instanceof MeshStandardMaterial) || processed.has(mat)) return;
-    const amount = paint[mat.name];
-    if (!amount) return;
-    processed.add(mat);
-    mat.emissiveMap = mat.map;
-    mat.emissive.copy(mat.color).multiplyScalar(.98 * amount);
-    mat.color.multiplyScalar(1 - amount);
-    if (mat.name !== 'Portrait' || !head || !mesh.geometry.hasAttribute('_face_sdf')) return;
+    if (!(mat instanceof MeshStandardMaterial)) return;
 
-    const across = new Vector3();
-    const direction = new Vector3();
-    const offset = { value: 0 };
-    const enabled = { value: true };
+    if (!processed.has(mat)) {
+      processed.add(mat);
+      const lift = trimLift[mat.name];
+      if (lift) {
+        mat.emissiveMap = mat.map;
+        mat.emissive.copy(mat.color).multiplyScalar(.98 * lift);
+        mat.color.multiplyScalar(1 - lift);
+      }
+    }
+
+    // The face itself stays on the same lit material path as the neck.
+    // The cheek mask shapes the diffuse art without creating unlit pixels.
+    if (mat.name !== 'Portrait' || !head || !mesh.geometry.hasAttribute('_face_sdf')) return;
     mesh.onBeforeRender = () => {
       across.setFromMatrixColumn(head.matrixWorld, 0).normalize();
       direction.subVectors(key.position, key.target.position).normalize();
@@ -127,11 +132,11 @@ function portraitMaterials(model: Object3D, key: DirectionalLight) {
       shader.fragmentShader = `uniform float faceKey;
         uniform bool faceShadows;
         varying vec2 cheekDistance;
-        ${shader.fragmentShader}`.replace('#include <emissivemap_fragment>', `
-          #include <emissivemap_fragment>
+        ${shader.fragmentShader}`.replace('#include <map_fragment>', `
+          #include <map_fragment>
           float boundary = min(cheekDistance.x + faceKey, cheekDistance.y - faceKey);
-          float lit = faceShadows ? smoothstep(-12.7, -9.3, boundary) : 1.;
-          totalEmissiveRadiance *= mix(vec3(.88, .66, .63), vec3(1.), lit);
+          float lit = faceShadows ? smoothstep(-13.4, -8.6, boundary) : 1.;
+          diffuseColor.rgb *= mix(vec3(.96, .87, .85), vec3(1.), lit);
         `);
     };
   });
