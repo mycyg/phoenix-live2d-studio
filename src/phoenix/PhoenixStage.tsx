@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Focus, Maximize, Minus, Pause, Play, Plus } from 'lucide-react';
 import { useI18n } from '../i18n/translations';
-import { createGallery, lighting, poses, type Lighting, type Pose, type TraceStatus, type View } from './scene';
+import { createGallery, lighting, phoenixAssetVersion, poses, type Lighting, type Pose, type TraceStatus, type View } from './scene';
 import './gallery.css';
 
 export default function PhoenixStage() {
@@ -127,7 +127,7 @@ export default function PhoenixStage() {
           style={{ visibility: still ? 'hidden' : 'visible' }} />
         {still && (missingFrame
           ? <p className="phoenix-message" role="alert">{zh ? '静帧加载失败，请重新选择灯光。' : 'Image unavailable. Select a light to retry.'}</p>
-          : <img key={still} src={`./phoenix/lighting/cycles-${still}.webp`} alt={title + ' · ' + lights[still]}
+          : <img key={still} src={`./phoenix/lighting/cycles-${still}.webp?v=${phoenixAssetVersion}`} alt={title + ' · ' + lights[still]}
               onError={() => setMissingFrame(true)} />)}
         {!still && status === 'loading' && (
           <label className="phoenix-message" htmlFor="phoenix-loading">

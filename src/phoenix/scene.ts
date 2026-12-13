@@ -8,6 +8,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { createTrace } from './pathTracing';
 
+export const phoenixAssetVersion = 'ce9234b923f6';
+
 export const poses = ['Poise', 'Idle', 'Walk', 'Wave', 'Spread'] as const;
 export type Pose = typeof poses[number];
 export type View = 'front' | 'side' | 'back' | 'face' | 'reset';
@@ -297,7 +299,7 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean, onTra
 
   const request = new AbortController();
   async function load() {
-    const response = await fetch('./phoenix/Phoenix.glb', { signal: request.signal });
+    const response = await fetch(`./phoenix/Phoenix.glb?v=${phoenixAssetVersion}`, { signal: request.signal });
     if (!response.ok) throw new Error('Phoenix.glb ' + response.status);
     const gltf = await new GLTFLoader().parseAsync(await response.arrayBuffer(), '');
     if (disposed) {
