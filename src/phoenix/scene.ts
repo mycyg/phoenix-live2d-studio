@@ -1,6 +1,6 @@
 import {
   AnimationAction, AnimationMixer, DirectionalLight, HemisphereLight,
-  Material, MathUtils, Mesh, OrthographicCamera, Scene, SkinnedMesh,
+  Material, MathUtils, Mesh, MeshStandardMaterial, OrthographicCamera, Scene, SkinnedMesh,
   Spherical, Texture, Vector3, WebGLRenderer, type Object3D,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -9,6 +9,54 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 export const poses = ['Poise', 'Idle', 'Walk', 'Wave', 'Spread'] as const;
 export type Pose = typeof poses[number];
 export type View = 'front' | 'side' | 'back' | 'face' | 'reset';
+
+// Match the painted contribution in the Blender study. Keep the metal, silk
+// and feather sheen in the standard glTF lighting path.
+function portraitMaterials(model: Object3D, key: DirectionalLight) {
+  const paint: Record<string, number> = {
+    Portrait: .86, Honey: .88, Ink: .88, Gilt: .91, Sepia: .80, Brow: .81, Rose: .87,
+    Crown: .65, Silver: .61, SilkShade: .46, Skin: .32, Porcelain: .34, EarL: .48, EarR: .48,
+  };
+  const head = model.getObjectByName('Head');
+  const processed = new Set<Material>();
+  model.traverse(mesh => {
+    if (!(mesh instanceof SkinnedMesh)) return;
+    const mat = mesh.material;
+    if (!(mat instanceof MeshStandardMaterial) || processed.has(mat)) return;
+    const amount = paint[mat.name];
+    if (!amount) return;
+    processed.add(mat);
+    mat.emissiveMap = mat.map;
+    mat.emissive.copy(mat.color).multiplyScalar(.98 * amount);
+    mat.color.multiplyScalar(1 - amount);
+    if (mat.name !== 'Portrait' || !head || !mesh.geometry.hasAttribute('_face_sdf')) return;
+
+    const across = new Vector3();
+    const direction = key.position.clone().normalize();
+    const offset = { value: 0 };
+    mesh.onBeforeRender = () => {
+      across.setFromMatrixColumn(head.matrixWorld, 0).normalize();
+      offset.value = 30 * across.dot(direction);
+    };
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.faceKey = offset;
+      shader.vertexShader = `attribute vec3 _face_sdf;
+        varying vec2 cheekDistance;
+        ${shader.vertexShader}`.replace('#include <begin_vertex>', `
+          #include <begin_vertex>
+          cheekDistance = _face_sdf.xy;
+        `);
+      shader.fragmentShader = `uniform float faceKey;
+        varying vec2 cheekDistance;
+        ${shader.fragmentShader}`.replace('#include <emissivemap_fragment>', `
+          #include <emissivemap_fragment>
+          float boundary = min(cheekDistance.x + faceKey, cheekDistance.y - faceKey);
+          float lit = smoothstep(-12.7, -9.3, boundary);
+          totalEmissiveRadiance *= mix(vec3(.88, .66, .63), vec3(1.), lit);
+        `);
+    };
+  });
+}
 
 function disposeModel(model: Object3D) {
   const materials = new Set<Material>();
@@ -137,6 +185,7 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean) {
       return;
     }
     model = gltf.scene;
+    portraitMaterials(model, key);
     mixer = new AnimationMixer(model);
     for (const name of poses) {
       const clip = gltf.animations.find(item => item.name === name);

@@ -70,4 +70,42 @@ test('both wings extend and each foot stays planted during its stance phase', ()
     mixer.setTime(walk.duration * ((phase + .75) % 1));
     assert.ok(position('Foot' + side).y > foot.y + .05);
   }
+  mixer.stopAllAction();
+});
+
+test('portrait shadows can change sides and the hanging hair moves relative to the crown', () => {
+  const head = scene.getObjectByName('Head');
+  const hair = [];
+  let face, crown;
+  scene.traverse(o => {
+    if (!o.isSkinnedMesh) return;
+    if (o.material.name === 'Portrait') face = o.geometry.attributes._face_sdf;
+    if (o.material.name === 'Crown') crown = o;
+    if (o.material.name === 'Silver' && /Temple|Cascade/.test(o.name)) hair.push(o);
+  });
+  assert.ok(face && crown && hair.length);
+  const sides = new Set();
+  for (let i = 0; i < face.count; i++) {
+    const x = face.getX(i), y = face.getY(i);
+    if (x * y < 0) sides.add(Math.sign(x));
+  }
+  assert.equal(sides.size, 2);
+  const wave = animations.find(a => a.name === 'Wave');
+  mixer.clipAction(wave).play();
+  const points = [crown, ...hair].map(mesh => {
+    const pos = mesh.geometry.attributes.position;
+    let tip = 0;
+    for (let i = 1; i < pos.count; i++) if (pos.getY(i) < pos.getY(tip)) tip = i;
+    return () => head.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(tip, new Vector3())));
+  });
+  function sample(t) {
+    mixer.setTime(t);
+    scene.updateMatrixWorld(true);
+    return points.map(get => get());
+  }
+  const start = sample(0);
+  const travel = sample(wave.duration * .4).map((p, i) => p.distanceTo(start[i]));
+  assert.ok(travel[0] < .0001, 'crown should stay attached to the skull');
+  assert.ok(travel.slice(1).every(d => d > .001), 'tips should move with secondary bones');
+  mixer.stopAllAction();
 });

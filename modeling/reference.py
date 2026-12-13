@@ -38,17 +38,18 @@ def textures():
         plate(name,select,box,scale,tuple(bytes.fromhex(bg))+(255,))
         f=OUT/(name+'.png')
         im=Image.open(f).convert('RGB')
-        if name=='Porcelain':
-            a=np.asarray(im).astype(float)
-            # Fade ink at a silhouette before it stretches over the side plane.
-            blend=np.clip((230-a[:,:,0])/42,0,1)
-            blend[680:785,211:-211]=0
-            blend=blend[:,:,None]
-            im=Image.fromarray((a*(1-blend)+np.array(list(bytes.fromhex(bg)))*blend).astype('uint8'))
         im.save(f)
     from portrait import paint
     paint(OUT)
-    project('Porcelain',lambda k:k=='torso_inner',(376,248,632,795),2,'f7e3e9')
+    # Continuous opaque foundation with a pearl edge beneath the feather fans.
+    z,x=np.mgrid[248:795:1094j,-128:128:512j]
+    edge=z-372-25*np.exp(-(x/42)**2)
+    lining=np.full((*x.shape,3),[250,226,233],dtype=float)
+    lining-=np.exp(-((z-292)/23)**2)[...,None]*[8,16,19]
+    lining[edge>=0]=[251,239,244]
+    lining-=(np.exp(-((abs(x)-61)/26)**2)*np.clip(edge/52,0,1))[...,None]*[12,11,8]
+    lining[abs(edge)<1.15]=[226,192,151]
+    Image.fromarray(lining.astype('uint8')).save(OUT/'Porcelain.png')
     for side in ('L','R'):
         key='ear_'+side
         b=next(p['bounds'] for p in parts if p['id']==key)
@@ -59,11 +60,13 @@ def textures():
     import plumage
     plumage.paint(OUT)
     palettes={
-        'Silver': ['eee4eb','d8d5df','fffafa','e7e3ed','cbc6ce'],
+        'Crown': ['f2edf5','fff8fb','f6f1f9','eeeaf6','dcd4de'],
+        'Silver': ['eae5ee','fffbfd','f9f6ff','ede8f4','e1d9e1'],
+        'SilkShade': ['c0afba','e2dbe9','f4f0f5','d6c9d2','b7a4a7'],
         'Brocade': ['ecd5b1','fff1de','c9a684','f5dfb8','e3bb87'],
         'Fire': ['dfa354','fc6b21','da2012','cd1116','a6060c']
     }
-    t,x=np.mgrid[0:1:512j,-1:1:128j]
+    t,x=np.mgrid[0:1:512j,-1:1:384j]
     for name,colors in palettes.items():
         stops=np.array([list(bytes.fromhex(c)) for c in colors])
         gradient=np.stack([np.interp(t,np.linspace(0,1,len(colors)),channel) for channel in stops.T],-1)
@@ -84,8 +87,22 @@ def textures():
             gradient[motif]=[249,223,191]
             gradient[abs(x)>.91]=[244,215,177]
             lum=.97-.13*s**6+.014*np.cos(180*x)
-        elif name=='Silver':
-            lum=1+.027*np.sin(15*x+2*np.cos(11*t))-.18*s**9+.02*np.cos(71*x+np.sin(7*t))
+        elif name=='Crown':
+            lum=1-.18*np.exp(-(x/.006)**2)*t**.6-.028*t**35
+            lum-=.025*np.exp(-((s-.033*t)/.018)**2)
+            flow=s-.24*t**1.5+.044*np.sin(t*4+2*x)
+            for start,width in ((.064,.051),(.182,.078),(.30,.046),(.48,.083),(.62,.075)):
+                d=flow-start
+                lum-=t*(.065*np.exp(-(d/width)**2)+.13*np.exp(-(d/.005)**2))
+                lum+=.034*np.exp(-((d-width)/.017)**2)
+            lum-=.058*t*s
+        elif name in ('Silver','SilkShade'):
+            # A sliver of reflected paper white and an inked edge on the shadow side.
+            lum=1-.054*s**3-.22*s**60+.024*np.cos(x*3.3+t*4)
+            for u,v in [(-.76,.09),(.58,.055),(.72,.042)]:
+                line=x-u-.09*np.cos(6*t+u)
+                lum-=v*np.exp(-(line/.012)**2)*np.sin(t*np.pi)
+            lum+=.044*np.exp(-((x+.67+.18*np.sin(5*t))/.05)**2)
         elif name=='Fire':
             hot=(s<(.55+.22*np.sin(18*t+2*x)+.13*np.sin(31*t-7*x))) & (t<.83-.08*np.sin(13*x))
             gradient[hot]=[255,129,28]
