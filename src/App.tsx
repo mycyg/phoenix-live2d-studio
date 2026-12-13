@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Maximize2, ZoomIn, ZoomOut, Feather } from 'lucide-react';
+import { Box, Maximize2, ZoomIn, ZoomOut, Feather } from 'lucide-react';
 import {
   createDefaultParams,
   EXPRESSION_PRESETS,
@@ -922,6 +922,16 @@ export function App() {
       onWheel={handleStageWheel}
     >
       <canvas ref={canvasRef} className="block w-full h-full touch-none cursor-grab active:cursor-grabbing" />
+
+      {(!isMobile || !mobileSheet) && (
+        <a
+          href="#3d"
+          onPointerDown={(event) => event.stopPropagation()}
+          className="phoenix-entry hig-material-elevated"
+        >
+          <Box size={16} aria-hidden="true" /> 3D
+        </a>
+      )}
 
       {(loading || loadError) && (
         <div className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none">

@@ -5,3 +5,7 @@ scripts/
 *.log
 .env
 .env.*
+
+.preview/
+*.blend[0-9]*
+__pycache__/

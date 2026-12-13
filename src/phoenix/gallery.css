@@ -1,0 +1,114 @@
+.phoenix-gallery {
+  --gilt: #f3d9ab;
+  --stroke: #edd5af36;
+  height: 100%;
+  color: #fffbf4;
+  background:
+    radial-gradient(ellipse at 50% 40%, #454050 0%, #222331 49%, #10121c 91%),
+    #131521;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: max(.5rem, env(safe-area-inset-top)) max(.25rem, env(safe-area-inset-right))
+           max(.85rem, env(safe-area-inset-bottom)) max(.25rem, env(safe-area-inset-left));
+  container: gallery / inline-size;
+  color-scheme: dark;
+}
+.phoenix-gallery header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: clamp(.375rem, 3vw, 2.25rem);
+}
+.phoenix-gallery h1 {
+  font-family: "Songti SC", "Times New Roman", serif;
+  font-size: clamp(1rem, 2vw, 1.35rem);
+  letter-spacing: .08em;
+}
+.phoenix-gallery h1 span {
+  border-inline-start: 1px solid var(--stroke);
+  margin-inline-start: .75rem;
+  padding-inline-start: .75rem;
+  color: var(--gilt);
+  font: 500 .75rem system-ui;
+  letter-spacing: .12em;
+}
+.phoenix-view { position: relative; min-inline-size: 0; }
+.phoenix-view canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.phoenix-view canvas:active { cursor: grabbing; }
+.phoenix-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .8rem;
+  font-size: .9rem;
+  text-align: center;
+}
+.phoenix-message progress { accent-color: var(--gilt); block-size: .4rem; }
+.phoenix-gallery footer { text-align: center; }
+.phoenix-gallery footer p {
+  font-size: .74rem;
+  color: #d1c7bf;
+  margin-block: .25rem .65rem;
+  letter-spacing: .02em;
+}
+.phoenix-controls, .phoenix-gallery fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: .5rem;
+  min-inline-size: 0;
+}
+.phoenix-gallery fieldset {
+  padding: .25rem;
+  gap: .125rem;
+  border: 1px solid var(--stroke);
+  background-color: #191b27de;
+  border-radius: 1.6rem;
+  box-shadow: 0 6px 24px #07060f30;
+}
+.phoenix-gallery :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-inline-size: 40px;
+  min-block-size: 40px;
+  cursor: pointer;
+  border-radius: 2rem;
+  font-size: .8125rem;
+  font-weight: 500;
+  padding-inline: .8rem;
+}
+.phoenix-gallery button:has(svg) { padding-inline: 0; }
+.phoenix-gallery a { color: var(--gilt); }
+.phoenix-gallery :is(button, a):focus-visible { outline: 2px solid var(--gilt); outline-offset: 2px; }
+.phoenix-gallery :is(button, a):hover:not(:disabled) { background-color: #fdf8f11e; }
+.phoenix-gallery button[aria-pressed="true"],
+.phoenix-gallery button[aria-pressed="true"]:hover:not(:disabled) {
+  color: #322310;
+  background-color: var(--gilt);
+}
+.phoenix-gallery button:disabled { opacity: .5; cursor: wait; }
+@media (pointer: coarse) {
+  .phoenix-gallery :is(button, a) { min-inline-size: 44px; min-block-size: 44px; }
+}
+@container gallery (inline-size < 45rem) {
+  .phoenix-gallery :is(button, a) { padding-inline: .4rem; }
+  .phoenix-gallery h1 { letter-spacing: .02em; }
+  .phoenix-gallery fieldset { gap: 0; padding: .1rem; }
+  .phoenix-controls { gap: .28rem; }
+  .phoenix-gallery button { font-size: .76rem; }
+}
+@media (max-height: 510px) {
+  .phoenix-gallery footer p { display: none; }
+  .phoenix-gallery { padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom); }
+}

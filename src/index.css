@@ -312,3 +312,27 @@ input[type="range"].studio-slider:hover::-moz-range-thumb {
 .stage-bg-chroma {
   background: #00ff00;
 }
+
+.phoenix-entry {
+  position: fixed;
+  z-index: 24;
+  inset-block-start: calc(3.75rem + env(safe-area-inset-top, 0px));
+  inset-inline-start: .75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-block-size: 44px;
+  padding-inline: .9rem;
+  border-radius: 2rem;
+  font-size: .8125rem;
+  font-weight: 650;
+  color: var(--md-sys-color-on-primary-container);
+}
+
+@media (min-width: 1024px) {
+  .phoenix-entry {
+    inset-inline-start: 18.875rem;
+    inset-block-start: 4.75rem;
+  }
+}
