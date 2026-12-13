@@ -84,7 +84,7 @@ export default function PhoenixStage() {
   const pauseLabel = paused ? (zh ? '继续' : 'Play') : (zh ? '暂停' : 'Pause');
   const closeLabel = zh ? '面部特写' : 'Portrait';
   const traceMessage = trace === 'loading' ? (zh ? '动作已定格，正在准备光追…' : 'Pose frozen · Preparing path tracer…')
-    : trace === 0 ? (zh ? '实时预览 · 等待首轮采样' : 'Live preview · Waiting for first sample')
+    : trace === 0 ? (zh ? '实时预览 · 正在累积光追采样' : 'Live preview · Accumulating path-trace samples')
     : typeof trace === 'number' ? (zh ? `路径追踪 · 已采样 ${trace} 次` : `Path tracing · ${trace} spp`)
     : trace === 'unsupported' ? (zh ? '设备不支持光追所需的浮点纹理，已保留实时渲染。' : 'Required floating-point textures unavailable. Using real-time rendering.')
     : trace === 'failed' ? (zh ? '光追加载或渲染失败，已切回实时渲染。' : 'Path tracing failed. Switched to real-time rendering.')

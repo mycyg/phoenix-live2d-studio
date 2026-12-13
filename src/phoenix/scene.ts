@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createTailFire } from './tailFire';
 import type { createTrace } from './pathTracing';
 
-export const phoenixAssetVersion = '743b12b8ed62';
+export const phoenixAssetVersion = 'a114c32e3570';
 
 export const poses = ['Poise', 'Idle', 'Walk', 'Wave', 'Spread'] as const;
 export type Pose = typeof poses[number];
