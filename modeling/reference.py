@@ -1,4 +1,4 @@
-"""Create local reference plates and a face atlas from the existing Live2D parts."""
+"""Create local reference plates and component textures from the existing Live2D parts."""
 from pathlib import Path
 import json
 from PIL import Image
@@ -38,50 +38,29 @@ def textures():
         plate(name,select,box,scale,tuple(bytes.fromhex(bg))+(255,))
         f=OUT/(name+'.png')
         im=Image.open(f).convert('RGB')
-        if name.startswith(('Thigh','Porcelain','Portrait','Temple','Crown')):
+        if name=='Porcelain':
             a=np.asarray(im).astype(float)
             # Fade ink at a silhouette before it stretches over the side plane.
-            threshold=230 if name.startswith(('Thigh','Porcelain')) else 180
-            blend=np.clip((threshold-a[:,:,0])/42,0,1)
-            if name=='Portrait':
-                blend[340:555,51:-51]=0
-                blend[635:733,193:-193]=0
-            if name=='Porcelain':blend[680:785,211:-211]=0
-            if name.startswith('Thigh'):
-                blend[-63:] = np.maximum(blend[-63:],np.linspace(0,1,63)[:,None])
-            if name=='Portrait':
-                # Compress the original lid opening and soften the high-contrast face wash.
-                y,x=np.indices(a.shape[:2])
-                mask=np.exp(-((abs(x-288)-128)/91)**6-((y-503)/43)**4)
-                source=np.clip(y+(y-503)*.49*mask,0,len(a)-1)
-                iy=np.floor(source).astype(int)
-                frac=(source-iy)[:,:,None]
-                a=a[iy,x]*(1-frac)+a[np.minimum(iy+1,len(a)-1),x]*frac
-                a*=np.array([.989,.974,.971])
+            blend=np.clip((230-a[:,:,0])/42,0,1)
+            blend[680:785,211:-211]=0
             blend=blend[:,:,None]
             im=Image.fromarray((a*(1-blend)+np.array(list(bytes.fromhex(bg)))*blend).astype('uint8'))
         im.save(f)
-    project('Portrait',lambda k:neutral(k) and k.startswith(('face_','eye_','mouth_','nose','cheek','brow')),
-            (432,85,576,289),4,'f8e8f1')
-    project('Crown',lambda k:k.startswith('hair_bangs'),(424,78,584,294),3,'eeeef8')
+    from portrait import paint
+    paint(OUT)
     project('Porcelain',lambda k:k=='torso_inner',(376,248,632,795),2,'f7e3e9')
     for side in ('L','R'):
-        for title,key,fill in [('Temple','hair_side','eeeef8'),('Ear','ear','f7d8d0'),('Thigh','leg','f7e4eb')]:
-            id=key+'_'+side
-            b=next(p['bounds'] for p in parts if p['id']==id)
-            box=(round(b['x']),round(b['y']),round(b['x']+b['w']),round(b['y']+b['h']))
-            if key=='leg':box=(*box[:3],1164)
-            project(title+side,lambda k:k==id,box,3 if key!='leg' else 1,fill)
-    # Painted barbs with a rachis, gold edge wash, splits and satin highlights.
+        key='ear_'+side
+        b=next(p['bounds'] for p in parts if p['id']==key)
+        box=(round(b['x']),round(b['y']),round(b['x']+b['w']),round(b['y']+b['h']))
+        project('Ear'+side,lambda k:k==key,box,3,'f7d8d0')
+    import tarsus
+    tarsus.paint(OUT)
+    import plumage
+    plumage.paint(OUT)
     palettes={
-        'Ivory': ['b3a6a3','ede1e0','f7f3fe','faf6fc','e2d5d4'],
-        'Cloud': ['b4a69c','dfd3c9','ece4e1','fcfafb','d4c7ad'],
-        'Sunset': ['d5c6ba','fff8f5','f9eef0','fff5eb','ffdfb2','ffb146','ee551b','bb1713'],
-        'Amber': ['d1bbae','fbf6ef','fff9f6','fff1d8','f3c277','e8872e'],
-        'Train': ['cabbad','e6d9cb','eee6dc','fdf7f4','f9dbae','ffad49','ee6123'],
         'Silver': ['eee4eb','d8d5df','fffafa','e7e3ed','cbc6ce'],
         'Brocade': ['ecd5b1','fff1de','c9a684','f5dfb8','e3bb87'],
-        'Scute': ['a66526','d59a53','eab45c','e0ac58','ac711d'],
         'Fire': ['dfa354','fc6b21','da2012','cd1116','a6060c']
     }
     t,x=np.mgrid[0:1:512j,-1:1:128j]
@@ -89,7 +68,6 @@ def textures():
         stops=np.array([list(bytes.fromhex(c)) for c in colors])
         gradient=np.stack([np.interp(t,np.linspace(0,1,len(colors)),channel) for channel in stops.T],-1)
         s=abs(x)
-        glare=np.exp(-((x+.27)*5)**2)
         if name=='Brocade':
             # Woven branches and alternating leaves on the two faces of each fold.
             u=x-.25*np.sin(9*t)-.21*np.cos(15*t)
@@ -113,13 +91,6 @@ def textures():
             gradient[hot]=[255,129,28]
             gradient[s>.85]=[175,12,21]
             lum=.98-.14*s**6
-        elif name=='Scute':
-            lum=.97+.1*glare-.23*s**6+.05*np.cos(12*x)
-        else:
-            phase=t-.13*(s**1.28)+.012*np.sin(7*t+x)
-            lum=.995+.025*np.cos(phase*304)+.014*np.sin(phase*915)-.11*s**3-.37*s**16+.045*glare
-            lum+=.085*np.exp(-1100*x*x)-.14*np.exp(-1600*(x-.043)**2)
-            lum-=.10*(s**3)*(np.cos(phase*53)**42)
         rgb=(gradient*lum[...,None]).clip(0,255).astype('uint8')
         Image.fromarray(rgb).save(OUT/(name+'.png'))
 if __name__=='__main__':textures()

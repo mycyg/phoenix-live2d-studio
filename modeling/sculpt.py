@@ -2,7 +2,7 @@
 Coordinates are (offset from centre, depth away from viewer, distance from top).
 The Blender adapter converts millimetres to metres and flips the vertical axis.
 """
-from math import sin,cos,sqrt,pi,exp,tau,atan2
+from math import sin,cos,sqrt,pi,exp,tau,asin
 from pathlib import Path
 import json
 ROOT=Path(__file__).resolve().parents[1]
@@ -53,6 +53,7 @@ def part(key):
 class Surface:
     def __init__(self):
         self.v,self.uv,self.w,self.faces,self.mats=[],[],[],[],[]
+        self.feathers=[]
     def vert(self,p,uv,w):
         self.v.append(p)
         self.uv.append(uv)
@@ -114,33 +115,50 @@ def tube(path,rad,mat,w,n=8,steps=3,flat=1,twist=0,box=None,guide=(0,1,0)):
 def bead(p,r,mat,w,stretch=1,n=8):
     x,y,z=p
     loft([(z-r*stretch*cos(pi*i/6),x,y,max(.1,r*sin(pi*i/6)),max(.1,r*sin(pi*i/6))) for i in range(7)],mat,w,n,1)
-def quill(path,width,mat,w,roll=0,large=False,soft=False):
-    # Convex, cambered vanes with a pinched rachis and staggered cuts.
-    steps=30 if large else 10 if soft else 14
-    points=curve(path,steps)
-    n=10 if large else 8
-    k=len(mesh.v)
-    ridge=[]
-    for i,p in enumerate(points):
-        t=i/steps
-        d=unit(sub(points[min(i+1,steps)],points[max(0,i-1)]))
+def quill(path,width,mat,w,roll=0,large=False,soft=False,fit=None,label=None):
+    # One continuous double-sided sheet, with an integral raised rachis.
+    # The edge notches follow the same oblique direction as the painted barbs.
+    start=len(mesh.v)
+    first=len(mesh.faces)
+    phase=abs(path[-1][0])*.173+path[-1][2]*.13+width
+    bias=.15*sin(phase)+(.14 if large else .04)
+    count=28 if large else 13 if soft else 14
+    cuts={}
+    for j in range(4 if large else 1):
+        at=.45+.13*j+.051*sin(phase+j*2)
+        cuts[at]=(-1 if sin(phase+j*4)<0 else 1,.14+.14*abs(sin(j+phase)))
+    gap=.0028 if large else .009
+    rows=sorted([i/count for i in range(count+1) if all(abs(i/count-t)>1.2*gap for t in cuts)]
+                +[t+d for t in cuts for d in (-gap,0,gap)])
+    xs=[-1,-.76,-.34,-.065,0,.065,.34,.76,1] if large else [-1,-.49,-.084,0,.084,.49,1]
+    n=len(xs)
+    for i,t in enumerate(rows):
+        p=interp(path,t)
+        d=unit(sub(interp(path,t+.01),interp(path,t-.01)))
         a=roll(t) if callable(roll) else roll
         u=unit(cross((sin(a),cos(a),0),d))
         v=cross(d,u)
-        r=width*(.011+sin(pi*(.10+.9*t))**(.43 if soft else .92))*(1.12-.24*t)
-        c=(.21+min(4.6,width*.152)*sin(pi*t)**.58)
+        # Broad round-shouldered coverts, long asymmetric, pointed flight feathers.
+        profile=(.17+.83*sin(pi*(.08+.74*t))**.68)*(1-t**(4.9 if soft else 2.65))**(.51 if soft else .83)
+        radius=width*(.004+profile)*(1+.052*cos(phase))
         weight=w(p) if callable(w) else w
-        for j in range(n):
-            b=tau*j/n
-            x=sin(b)
-            cut=.69 if large and j in (2,8) and i in (13+j//4,21+j//3,26+j//4) else 1
-            off=c*(-cos(b)+.5*x*x)
-            point=add(add(p,mul(u,r*x*cut)),mul(v,off))
-            mesh.vert(point,(.5+.495*x,t),weight)
-            if not j:ridge.append(point)
-        if i:mesh.join(k+(i-1)*n,n,mat)
-    mesh.caps(k,n,mat)
-    if large:tube(ridge,lambda t:1.25*(1-t)+.13,'Shaft',w,5,1)
+        for j,x in enumerate(xs):
+            side,loss=cuts.get(t,(0,0))
+            split=loss*abs(x)**2 if side*x>0 else 0
+            q=x*(1-split)
+            lateral=radius*q*(1+bias*q+.033*sin(phase+17*t+x))
+            # The spine, the folds on either side, and the thin curled edges share vertices.
+            fold=.089*abs(q)+.056*q*q+.046*q*sin(phase+4*t)
+            ridge=(1-abs(q)*12) if abs(q)<.08 else 0
+            relief=radius*fold-ridge*min(1.32,width*.042)*(1-t)**.57
+            sweep=radius*(.39*abs(q)**1.5+.14*q*sin(phase))*(1-.55*t)-radius*split*.73
+            point=add(p,add(mul(d,sweep),add(mul(u,lateral),mul(v,relief))))
+            if fit:point=fit(point,t)
+            mesh.vert(point,(.5+.498*q,t+.026*sin(phase)*sin(pi*t)),weight)
+            if i and j:
+                b=len(mesh.v)-1
+                mesh.face((b-n-1,b-1,b,b-n),mat)
+    mesh.feathers.append((start,len(mesh.v),first,len(mesh.faces),path[0],label))
 def links(path,w,spacing=9):
     path=curve(path,90)
     dist=0
@@ -192,33 +210,104 @@ def skeleton():
         bone('Flare'+h,(60*s,352,1390),(437*s,478,1600),'Train.end')
 
 def head():
+    from portrait import section, surface, lids
     group('01 • Face and ears')
-    def relief(p,a):
-        x,y,z=p
-        def bump(h,b,w,d):return exp(-((z-h)/d)**2-((abs(x)-b)/w)**2)
-        y-=max(0,cos(a))*(7*bump(237,0,7,6)+4*bump(224,0,6,16)+3*bump(257,0,14,6)
-                            -3*bump(210,30,17,9)+4*bump(223,31,21,16))
-        return (x,y,z)
-    loft([(97,0,3,11,14),(105,0,3,33,41),(128,0,4,54,59),(157,0,4,64,69),
-          (181,0,3,66,72),(202,0,1,63,69),(216,0,-2,59,65),(232,0,-6,54,58),
-          (249,0,-11,44,50),(260,0,-16,35,42),(270,0,-23,26,33),
-          (280,0,-36,10,18),(283,0,-45,2,6)],'Portrait','Head',72,5,(432,85,576,289),relief,'Skin')
+    n=144
+    levels=list(range(96,180,3))+list(range(180,281))
+    for i,z in enumerate(levels):
+        radius,front,depth=section(z)
+        for j in range(n):
+            a=tau*j/n
+            x=radius*sin(a)
+            if cos(a)>1e-6:
+                y=surface(x,z)
+                uv=(.5+x/140,(z-96)/184)
+            else:
+                y=depth-front-depth*cos(a)
+                uv=(.5+x/140,(z-96)/184) if abs(cos(a))<1e-6 else (.5,.38)
+            mesh.vert((x,y,z),uv,'Head')
+        if i:mesh.join((i-1)*n,n,lambda j:'Portrait' if cos(tau*(j+.5)/n)>0 else 'Skin')
+    mesh.caps(0,n,'Skin')
+
+    # Tapered strokes follow the same sculpt as the eye, including the temple turn.
+    def stroke(fn,mat,lift,side=1,steps=36):
+        for i in range(steps+1):
+            t=i/steps
+            x,z,r=fn(t)
+            x*=side
+            for dz in (-r,r):
+                y=surface(x,z+dz)-(lift(t) if callable(lift) else lift)
+                mesh.vert((x,y,z+dz),(.5,t),'Head')
+            if i:
+                f=len(mesh.v)-1
+                q=(f-3,f-2,f,f-1)
+                mesh.face(q if side==1 else q[::-1],mat)
+
     for s,h in sides:
         loft([(196,s*69,0,3,2),(201,s*69,-2,7,6),(210,s*65,0,8,6),
               (220,s*61,-1,4,3),(223,s*61,0,1,1)],'Ear'+h[1],'Head',16,3,part('ear_'+h[1]),back='Skin')
-        # Extend the lifted outer corner beyond the lashes painted on the face.
-        def lid(x,z):
-            r=63-(z-202)*.29
-            depth=1-(z-202)*.22-(69-(z-202)*.28)*sqrt(max(.03,1-(x/r)**2))
-            return relief((s*x,depth-1.2,z),atan2(x,-depth))
-        line=[lid(x,z) for x,z in [(17,212),(25,209),(34,207),(43,206),(49,205)]]
-        line.extend([(s*56,-45,204),(s*65,-45,201)])
-        tube(line,lambda t:.09+.86*sin(pi*t),'Ochre','Head',6,4)
-        for i in range(5):
-            x=33+3*i
-            root=lid(x,207-i*.33)
-            tube([root,add(root,(4*s,-1,-1)),add(root,((7+i)*s,-2,-3-i*.71))],
-                 lambda t:.09+.68*(1-t),'Gold','Head',5,3)
+        for i in range(49):
+            t=.0005+.999*i/48
+            x,top,bottom=lids(t,s)
+            for j in range(9):
+                u=j/8
+                z=mix(top,bottom,u)
+                y=surface(s*x,z)-.32-1.18*sin(pi*u)*sin(pi*t)
+                mesh.vert((s*x,y,z),((x-12)/36,(z-199+.46*s)/17),'Head')
+                if i and j:
+                    f=len(mesh.v)-1
+                    q=(f-10,f-9,f,f-1)
+                    mesh.face(q if s==1 else q[::-1],'Honey')
+        def lid(t,kind):
+            x,top,base=lids(t,s)
+            arc=max(0,sin(pi*t))
+            if kind=='fold':return x,top-1.3-2.95*arc,.025+.19*arc**.55
+            if kind=='rim':return x,base,.05+.27*arc**.67
+            if kind=='leaf':return x,top-1.35,.03+.94*arc**.5*t**2
+            return x,top-.20,.058+(.39+1.25*t)*arc**.69
+        for kind,mat,lift in [('fold','Sepia',.28),('rim','Sepia',.6),('leaf','Gilt',.73),('lid','Ink',.94)]:
+            stroke(lambda t:lid(t,kind),mat,lift,s,48)
+        # A long S sweep leaves the skin at the outer corner. Flattened, fine filaments
+        # remain visible edge-on and end in a point rather than a row of beads.
+        for j in range(6):
+            t=.51+.076*j
+            x,z,_=lids(t,s)
+            y=surface(s*x,z)-1.14
+            reach=[5,7.3,8.6,10,15,21][j]
+            rise=[2.7,3.4,4.1,3.6,3.2,2.9][j]
+            path=[(s*x,y,z),(s*(x+reach*.28),y-1.4,z-.38),
+                  (s*(x+reach*.66),y-4.3,z-rise*.43),(s*(x+reach),y-5.2,z-rise)]
+            tube(path,lambda u:.035+(.64+.065*j)*(1-u**1.55),
+                 'Ink' if j in (1,4,5) else 'Gilt','Head',7,5,.34)
+            if j in (4,5):
+                tube([(px,py-.37,pz-.49) for px,py,pz in path],lambda u:.028+.42*(1-u),
+                     'Gilt','Head',6,5,.5)
+        for j in range(7):
+            t=.36+.091*j
+            x,_,z=lids(t,s)
+            y=surface(s*x,z)-.6
+            length=1.32+1.43*sin(j*.42)+.36*cos(j*3)
+            tube([(s*x,y,z-.16),(s*(x+t),y-.74,z+length*.53),
+                  (s*(x+length*t*1.3),y-.85,z+length)],lambda u:.033+(.36+.27*t)*(1-u),
+                 'Ink' if j%3 else 'Sepia','Head',5,3,.46)
+        def brow(t):
+            return 12+36*t,189.5-3.87*sin(pi*t)-.43*s*(1-t)+.56*t,.04+1.49*sin(pi*t)**.65*(1.33-.85*t)
+        stroke(brow,'Brow',.4,s)
+        for j in range(3):
+            def filament(t):
+                x,z,w=brow(.04+.91*t)
+                return x,z+w*(j-1)*.81-.45*(1-t),.028+.092*sin(pi*t)
+            stroke(filament,'Sepia' if j==2 else 'Pearl',.51,s)
+    def lips(t):
+        x=24*t-12
+        z=253.9-.092*x-.69*sin(pi*t)+.37*sin(t*tau*1.23)
+        return x,z,.08+.82*sin(pi*t)**.48+.31*exp(-((t-.82)/.1)**2)
+    stroke(lips,'Ink',.28)
+    def parting(t):
+        x,z,_=lips(.245+.52*t)
+        return x,z+.06,.046+.53*sin(pi*t)**.72
+    stroke(parting,'Pearl',.49)
+    stroke(lambda t:(-6+10*t,256.2-.74*t,.04+.16*sin(pi*t)),'Pearl',.3)
     group('02 • Centre part and fringe')
     k=len(mesh.v)
     n=96
@@ -228,44 +317,80 @@ def head():
             a=tau*j/n
             b=min(a,tau-a)
             theta=.016+t*(.945+.76*smooth(b/1.01)+.63*smooth((b-1.44)/1.04))
-            r=sin(theta)*(1+.008*cos(28*a+.7*t))
-            p=(74*r*sin(a),5-89*r*cos(a),185-101*cos(theta))
-            uv=project((424,78,584,294),p) if b<=1.19 else (.5+.48*sin(11*a),t)
+            r=sin(theta)*(1+.008*cos(28*a+.7*t)-.077*smooth((t-.86)/.14)*smooth(b/1.27))
+            p=(72*r*sin(a),5-84*r*cos(a),185-100*cos(theta))
+            uv=(.5+.45*sin(11*a),t)
             mesh.vert(p,uv,'Head')
-        if i:mesh.join(k+(i-1)*n,n,lambda j:'Crown' if cos(tau*(j+.5)/n)>.39 else 'Silver')
+        if i:mesh.join(k+(i-1)*n,n,'Silver')
     mesh.face(tuple(range(k,k+n)),'Silver')
+    # Sweep each root slightly under its opposite instead of exposing the ends.
     for s,h in sides:
-        for j in range(4):
-            f=j/3
-            path=[(s*17,-47,116),(s*(42+17*f),-54+26*f,150),(s*(53+15*f),-45+25*f,183),
-                  (s*(55+13*f),-40+19*f,215),(s*(53+11*f),-40+21*f,247),(s*(40+17*f),-37+25*f,270+18*f)]
-            tube(path,lambda t:(4+3*sin(pi*t))*(1-.99*smooth((t-.55)/.45)),'Silver','Head',10,5,.77)
+        for j in range(8):
+            f=j/7
+            q=1.6*cos(4*j+s)
+            angle=.94-.115*j
+            path=[(-3-s*5,-82*sin(angle)+6,185-99*cos(angle)),
+                  (s*(11+6*f)-4,3-87*sin(angle),185-101*cos(angle)+.64*q),
+                  (s*(32+9*f),-68+8*j,141-41*f+q),
+                  (s*(51+13*f),-54+7*j,172-37*f),
+                  (s*(57+15*f+q),-42+8*j,207-19*f),
+                  (s*(58+14*f),-35+10*j,248+14*f),
+                  (s*(49+29*f+q),-33+13*j,285+42*f+15*cos(j*1.85))]
+            tube(path,lambda t:(.32+8.3+1.1*sin(j*2.3)+2*f)*(.46+.54*sin(pi*t)**.6)*(1-.998*t**3),
+                 'Silver','Head',10,6,.49,lambda t:s*(.77-.62*t+f*.54))
+            if j%2==0:
+                tube([(x+2*s,y-3.2,z-3.5) for x,y,z in path[1:]],
+                     lambda t:.036+.51*sin(pi*t),'Pearl','Head',5,6)
         group('02 • Temple tresses'+h)
         def weight(p):return chain(p[2],'Head',(245,48,'Temple'+h),(377,54,'Temple.end'+h))
-        path=[(s*x,y,z) for x,y,z in [(25,-40,118),(51,-63,156),(57,-50,226),(54,-52,286),
-              (58,-78,349),(73,-102,393),(97,-118,445),(99,-103,494),(88,-88,535),(78,-74,559)]]
-        tube(path,lambda t:(8.7-4*t)*(1-.94*t**6),'Temple'+h[1],weight,12,5,.82,box=part('hair_side_'+h[1]))
-        for d in (-1,1):
-            tube([(x+d*s*8*sin(i*.53),y-5,z+3) for i,(x,y,z) in enumerate(path)],
-                 lambda t:.18+1.9*sin(pi*t),'Silver',weight,6,4)
+        for j in range(5):
+            d=j-2
+            path=[(s*11-5,-43+3*d,115-2*d),(s*35,-65+3*d,139-6*d),
+                  (s*(52+d*3),-50+3*d,181),(s*(58+3*d),-43+4*d,217),
+                  (s*(57+4*d),-49+5*d,277+8*d),(s*(57+5*d),-76+4*d,338+7*d),
+                  (s*(71+3*d),-103+5*d,387-11*d),(s*(96+5*d),-118+6*d,436-15*d),
+                  (s*(95+6*d),-101+4*d,490-18*d),(s*(77+3*d),-80+4*d,546-19*d+24*cos(2*j))]
+            tube(path,lambda t:.08+(4.7-.69*abs(d))*sin(pi*t)**.6*(1-.93*t**5),
+                 'Silver',weight,9,5,.6,lambda t:s*(.36*cos(7*t)+d*.26))
+            if j!=1:
+                tube([(x+s*(6*sin(i*1.2+d)-2),y-3,z) for i,(x,y,z) in enumerate(path)],
+                     lambda t:.045+.45*sin(pi*t),'Pearl',weight,5,6)
         group('02 • Centre part and fringe')
+        # One loose forelock drifts inwards, its partner stays behind the temple.
+        for j in range(3):
+            offset=7*j+(0 if s<0 else 11)
+            path=[(-5,-52,122),(s*12-5,-66,126-4*j),(s*(25+offset*.6),-70+j,155),
+                  (s*(35+offset),-64+3*j,186),(s*(39+offset),-58+4*j,216),
+                  (s*(35+offset),-56+4*j,251),(s*(27+offset),-51+5*j,272+7*j)]
+            tube(path,lambda t:.028+(.23+.45*j)*sin(pi*t)**.8,'Silver','Head',6,6,.47)
+        tube([(-5,-36,98),(s*7,-43,82),(s*29,-39,95),(s*56,-32,130),
+              (s*76,-20,179),(s*74,-22,212)],lambda t:.04+.29*sin(pi*t),'Pearl','Head',5,8)
     group('03 • Mantle of white hair')
     def locks(p):return chain(p[2],'Head',(235,46,'Locks'),(418,112,'Locks.end'))
-    for i in range(-15,16):
-        f=i/15
-        a=abs(f)
-        path=[(f*5,0,93),(f*54,55*(1-a*a),126),(f*64,80-59*a**3,196),
-              (f*76,99-58*a**3,298),(f*111,133-54*a**2,412),
-              (f*(172+17*sin(i)),161-48*a**2,561),(f*(208+50*a),173-39*a**2,666),
-              (f*(186+74*a)+9*sin(i),163+21*cos(3*i),720-51*a**4-17*sin(i*7.9))]
-        path=[(x,y+8*cos(3*i)*sin(j*.6),z) for j,(x,y,z) in enumerate(path)]
-        tube(path,lambda t:(10+11*sin(t*2.2))*(1-.987*smooth((t-.805)/.195)),'Silver',locks,10,5,.74)
-        tube([(x,y+9*sin(pi*k/8),z) for k,(x,y,z) in enumerate(path)],lambda t:1.1*sin(pi*t)+.09,'Pearl',locks,5,3)
+    for tier,count in enumerate([23,28,19]):
+        for i in range(count):
+            f=2*(i+.42)/(count-.14)-1
+            a=abs(f)
+            phase=i*2.4+3*tier
+            sway=sin(phase)
+            level=20*(tier-1)
+            end=741-58*a*a-61*tier+51*sway+12*sin(4*f)
+            path=[(f*12,5,93),(f*52,(66+6*sway)*(1-a*a)**.64+level*.48,123+3*sway),
+                  (f*65,82-55*a**3+level*.84,197),(f*79+7*sway,101-48*a**3+level,298),
+                  (f*114+9*sway,131-54*a*a+level,380),
+                  (f*(161+22*sway),153-46*a*a+level,422+(end-422)*.45),
+                  (f*(193+45*a)+14*sway,169-40*a*a+level+12*cos(phase),end-62),
+                  (f*(185+58*a)+27*sway,159+level+28*cos(phase),end)]
+            tube(path,lambda t:.12+(10.2+1.84*sway+4.7*sin(t*2.2)-tier*1.86)*
+                 (1-.995*smooth((t-.59)/.41)),'Silver',locks,9,5,.61,lambda t:.43*sin(5*t+phase))
+            if i%2==0:
+                tube([(x+5*cos(j+phase),y+8+7*sin(j),z+3*j) for j,(x,y,z) in enumerate(path)],
+                     lambda t:.05+.7*sin(pi*t),'Pearl',locks,5,4)
     for s,h in sides:
         for j in range(4):
             tube([(s*62,28,176),(s*86,62,320),(s*(139+7*j),79,460),
-                  (s*(227+16*j),95+j*7,565),(s*(311-9*j),99+15*j,630+23*j),
-                  (s*(325-23*j),79+17*j,643+26*j)],lambda t:.1+sin(pi*t)**.62*(j+1)*.75,'Silver',locks,6,6)
+                  (s*(227+16*j),95+j*7,565+9*j),(s*(311-9*j),99+15*j,630+23*j),
+                  (s*(325-23*j),79+17*j,661+21*j)],lambda t:.06+sin(pi*t)**.71*(j+1)*.56,'Silver',locks,6,6)
     group('04 • Braided filigree and lace')
     def lace(p):return chain(p[2],'Head',(186,34,'Lace'),(412,85,'Lace.end'))
     for j,path in enumerate([[(-70,1,170),(-109,28,243),(-205,59,325),(-331,77,412),(-398,86,487),(-441,80,564)],
@@ -286,6 +411,13 @@ def head():
             bead(p,1.8,'Pearl',lace(p),1,6)
     bead((-71,0,174),5,'Gold','Head')
 
+    # A slight resting tilt shared by the roots, face and falling strands.
+    # Ease out along hanging locks without changing the skeleton or its motion.
+    for part_mesh in meshes.values():
+        for i,(x,y,z) in enumerate(part_mesh.v):
+            tilt=-.062*(1-smooth((z-263)/184))
+            part_mesh.v[i]=(x*cos(tilt)-(z-259)*sin(tilt),y,259+x*sin(tilt)+(z-259)*cos(tilt))
+
 def body():
     group('05 • Neck, trunk and pelvis')
     def sculpt(p,a):
@@ -296,109 +428,137 @@ def body():
                        -3*exp(-(x/4)**2-((z-624)/10)**2))
         else:y+=10*exp(-((z-731)/43)**2-((abs(x)-51)/40)**2)
         return x,y,z
-    loft([(248,0,3,22,24),(276,0,4,24,26),(305,0,3,25,27),(321,0,2,35,31),
+    torso=[(248,0,3,22,24),(276,0,4,24,26),(305,0,3,25,27),(321,0,2,35,31),
           (335,0,1,66,39),(346,0,0,102,43),(375,0,0,108,52),(410,0,0,96,59),
           (449,0,0,93,61),(492,0,0,85,58),(535,0,1,73,51),(577,0,3,65,47),
           (612,0,4,74,55),(657,0,5,98,65),(705,0,4,111,70),(740,0,3,108,65),
-          (761,0,0,66,52),(781,0,0,29,33),(784,0,0,18,20)],'Porcelain',spine,64,3,(376,248,632,795),sculpt,'Skin')
+          (761,0,0,66,52),(781,0,0,29,33),(784,0,0,18,20)]
+    chest=curve(torso,(len(torso)-1)*3)
+    loft(torso,'Porcelain',spine,64,3,(376,248,632,795),sculpt,'Skin')
     group('06 • Ivory bodice')
-    # A continuous V yoke, fitted around the pelvis, plus overlapping coverts.
-    k=len(mesh.v)
-    n=64
-    for i in range(9):
-        t=i/8
-        for j in range(n):
-            a=tau*j/n
-            x=sin(a)
-            z=mix(746-89*abs(x)**.78-30*max(-cos(a),0),789-75*abs(x)**1.6,t)
-            p=(x*(107+9*t),-cos(a)*(67-10*t+8*sin(pi*t))+2,z)
-            mesh.vert(p,(j/n,t),'Pelvis')
-        if i:mesh.join(k+(i-1)*n,n,'Ivory')
+    for j in range(38):
+        a=tau*j/38
+        x=sin(a)
+        y=-cos(a)
+        start=734-83*abs(x)**.8-26*max(y,0)
+        end=793-70*abs(x)**1.4+6*sin(2.39*j)
+        quill([(104*x,66*y+2,start),(112*x,72*y+1,mix(start,end,.36)),
+               (117*x,69*y+1,mix(start,end,.7)),(118*x,64*y+1,end)],
+              16,'Ivory' if j%4 else 'Cloud','Pelvis',a,soft=True,label='Yoke')
     for s,h in sides:
-        for f in [i/6 for i in range(7)]:
-            quill([(s*83,-37,463),(s*(83-17*f),-72,448+20*f),
-                   (s*(68-27*f),-83-9*f,416+39*f),(s*(61-39*f),-62-17*f,389+58*f)],
-                  10,'Ivory',spine,s*.32)
-        for level in range(4):
-            for j in range(5-level//2):
-                f=j/4
-                x=95-13*f-4*level
-                z=438+level*14
-                xt=58-30*f+1*level
-                zt=395+level*21+22*f
-                quill([(s*x,-39,z),(s*(x-10),-69-3*level,z-2),
-                       (s*(xt+16),-78-13*sin(level*.87)-8*f,zt+19),
-                       (s*xt,-61-21*sin(level*.96)-7*f,zt)],10.5,'Ivory',spine,s*.23)
-        for i in range(12):
-            t=i/11
-            z=472+154*t
-            r=83-19*sin(pi*t*.78)
-            quill([(s*(r-2),-16,z),(s*(r-8),-33,z+15),
-                   (s*(r-20-9*cos(t*4)),-47,z+29)],10,'Ivory',spine,s*.24)
+        # Fit three overlapping fans to the actual ribcage instead of bending the
+        # distal ends back through the skin. Lift the tips away from the body.
+        def fitted(p,t):
+            x,y,z=p
+            for r,l in zip(chest,chest[1:]):
+                if l[0]>=z:break
+            _,_,cy,rx,ry=[mix(b,c,clamp((z-r[0])/(l[0]-r[0]))) for b,c in zip(r,l)]
+            a=asin(min(.994,abs(x)/rx))
+            skin=sculpt((x,cy-ry*cos(a),z),a)[1]
+            return x,skin+y,z
+        for level,count in enumerate((10,9,8)):
+            for j in range(count):
+                f=j/(count-1)
+                x=82-6*f+2*level
+                z=462+9*level+6*f
+                angle=1.66*f+.22*level
+                xe=79-(55-7*level)*sin(angle)+2.2*sin(j*2.3+level)
+                ze=456-70*cos(angle)+level*7+3*sin(j*3+level)
+                lift=-2.4-3.1*level-.46*j
+                quill([(s*x,lift+2,z),(s*mix(x,xe,.44),lift,mix(z,ze,.39)-5),
+                       (s*xe,lift-3,ze)],9.1-level*.52,
+                      'Cloud' if (j+level)%6==0 else 'Ivory',spine,fit=fitted,label="Breast"+h)
+        for i in range(14):
+            t=i/13
+            z=465+158*t
+            r=78-20*sin(pi*t*.78)
+            quill([(s*r,-4,z),(s*(r-10),-5,z+18),
+                   (s*(r-24-7*cos(t*4)),-8,z+32+5*cos(i*2.16))],9.4,
+                  'Ivory' if i%5 else 'Cloud',spine,fit=fitted,label="Waist"+h)
         for j in range(3):
             for i in range(6):
                 t=i/5
                 x=60+37*t+6*j
                 z=586+81*t+22*j
                 quill([(s*x,-26,z),(s*(x-10),-51,z+37),
-                       (s*(x-41+8*j),-68,z+66)],12,'Ivory',spine,s*.45)
+                       (s*(x-41+8*j),-68,z+64+6*cos(2.54*i+j))],12,'Ivory' if (j+i)%4 else 'Cloud',spine,s*(.28+.28*t),label="Waist"+h)
         group('07 • Hip fans'+h)
-        for i in range(10):
-            t=i/9
+        for i in range(18):
+            t=i/17
             x=54+123*t
-            y=-71+103*t*t
+            y=-75+103*t*t-7*(i%2)
             quill([(s*(85+9*t),-23,652),(s*(109+6*t),y,724),
-                   (s*(x+16),y-4,777+31*sin(t*pi)),(s*x,y-7,794+81*sin(t*pi)-56*t**4)],15,
+                   (s*(x+16),y-4,777+31*sin(t*pi)),(s*x,y-7,778+81*sin(t*pi)-56*t**4+29*(i%2)+7*sin(i*2.68))],13,
                   'Ivory' if i<7 else 'Cloud',lambda p:blend('Pelvis','Thigh'+h,.68*smooth((p[2]-725)/106)),s*(.24+t*.63))
         group('06 • Ivory bodice')
     for j in range(3):
         for s,h in sides:
             quill([(s*(65-j*5),-65,688+12*j),(s*34,-70-2*j,719+13*j),
-                   (s*7,-71-2*j,749+13*j),(-s*6,-59-2*j,759+13*j)],11,'Ivory','Pelvis',s*.24)
+                   (s*7,-71-2*j,749+13*j),(-s*6,-59-2*j,759+13*j)],11,'Ivory','Pelvis',s*.24,label='Yoke'+h)
 
 def legs():
+    from tarsus import stage, scute_uv
     for s,h in sides:
         def weight(p):return chain(p[2],'Pelvis',(753,62,'Thigh'+h),(1092,52,'Shin'+h),
                                   (1501,44,'Hock'+h),(1643,34,'Foot'+h))
-        group('08 • Thigh and knee'+h)
-        box=part('leg_'+h[1])
-        loft([(688,54*s,2,38,48),(721,57*s,2,52,60),(762,65*s,-1,54,65),
+        group('08 • Thigh to tarsus'+h)
+        rows=[(688,54*s,2,38,48),(721,57*s,2,52,60),(762,65*s,-1,54,65),
               (827,66*s,-6,54,61),(889,65*s,-11,52,56),(964,59*s,-18,44,48),
               (1039,48*s,-25,36,39),(1086,44*s,-31,33,35),(1116,44*s,-27,31,34),
-              (1149,49*s,-20,29,31),(1185,53*s,-9,28,30),(1206,55*s,-5,21,22)],
-             'Thigh'+h[1],weight,32,3,(*box[:3],1164),back='Skin')
-        group('09 • Gold scales'+h)
-        rows=[(1162,52*s,-14,25,27),(1194,55*s,-6,31,33),(1242,56*s,4,36,37),
-              (1280,55*s,13,34,33),(1340,51*s,22,23,24),(1418,47*s,29,14,15),
-              (1473,44*s,34,13,14),(1500,44*s,36,17,19),(1523,44*s,34,14,15),
-              (1575,44*s,19,13,14),(1625,46*s,4,21,25),(1643,46*s,-2,28,32),
-              (1661,47*s,-12,24,22),(1668,48*s,-17,10,10)]
-        loft(rows,'Gold',weight,20,3)
+              (1149,49*s,-20,29,31),(1185,53*s,-10,30,33),(1224,56*s,0,34,36),
+              (1253,56*s,9,35,37),(1296,54*s,15,31,32),(1340,51*s,22,23,25),
+              (1418,47*s,29,14,16),(1473,44*s,34,13,14),(1500,44*s,36,16,19),
+              (1523,44*s,34,13,15),(1575,44*s,19,13,14),(1623,46*s,4,19,23),
+              (1643,46*s,-6,24,30),(1655,47*s,-12,21,26),(1667,48*s,-17,9,12)]
+        rings=curve(rows,5*(len(rows)-1))
         def section(z):
-            for b,c in zip(rows,rows[1:]):
-                if c[0]>=z:return tuple(mix(l,r,clamp((z-b[0])/(c[0]-b[0]))) for l,r in zip(b,c))
-            return rows[-1]
-        z=1161
-        while z<1640:
+            for b,c in zip(rings,rings[1:]):
+                if c[0]>=z:break
+            return [mix(l,r,clamp((z-b[0])/(c[0]-b[0]))) for l,r in zip(b,c)]
+        def point(row,a,e=0):
+            z,x,y,r,d=row
+            crest=max(0,cos(a))**8*smooth((z-1078)/125)*(1-smooth((z-1350)/133))
+            return x+s*(r+e)*sin(a),y-(d+e+1.6*crest)*cos(a),z
+        n=48
+        for i,row in enumerate(rings):
+            for j in range(n):
+                a=s*tau*j/n
+                p=point(row,a)
+                mesh.vert(p,(.5+.49*sin(a),(p[2]-688)/980),weight(p))
+            if i:mesh.join((i-1)*n,n,'Leg')
+        mesh.caps(0,n,'Leg')
+
+        group('09 • Imbricated scutes'+h)
+        z=1097
+        rank=0
+        while z<1642:
             _,cx,cy,rx,ry=section(z)
-            step=rx*.36+4
-            # Imbricated scutes with a shallow dome and a downward-pointed edge.
-            for j in range(8):
-                a=tau*j/8
-                k=len(mesh.v)
-                for row in range(6):
-                    t=row/5
+            step=mix(5.6,rx*.36+3.8,smooth((z-1120)/100))
+            count=18 if z<1140 else 14 if z<1189 else 10 if z<1360 else 8
+            for j in range(count):
+                phase=rank*2.39+j*7.93
+                a=tau*(j+.49*(rank%2)+.082*sin(phase))/count+.1*sin(z*.056)
+                amount=clamp(stage(z,a)+.065*sin(phase))
+                if amount<.04:continue
+                # Fine, partially inset buds broaden into staggered shields. At the
+                # hock the anterior plates widen, the lateral ones stay small.
+                front=max(0,cos(a))**4*smooth((z-1340)/125)
+                spread=(.76+.49*smooth(amount*2.8)+.17*front)*pi/count
+                start=z+step*(.11*sin(phase)+.17*cos(3*a))
+                for row in range(5):
+                    t=row/4
                     for col in range(7):
-                        u=col/3-1
-                        theta=a+.424*u
-                        zz=z+step*(t*1.46+.37*(j%2)-.52*abs(u)**1.5*t)
-                        _,x,y,r,d=section(zz)
-                        e=.65+1.85*t+1.05*(1-u*u)*sin(t*pi)
-                        pt=(x+(r+e)*sin(theta),y-(d+e)*cos(theta),zz)
-                        mesh.vert(pt,((u+1)*.5,t),weight(pt))
+                        u=s*(col/3-1)
+                        theta=a+spread*u*(1-.19*(1-t)**2-.1*t**4)
+                        zz=start+step*(1.53*t-.42*abs(u)**1.65*t+.19*u*sin(a*2+z*.017))
+                        relief=(.16+.92*t+.49*(1-u*u)*sin(t*pi)-.34*u*u)*(.52+.66*amount)
+                        e=mix(-.66,relief,smooth((amount+.11)/.44))-.33*(1-t)**2
+                        p=point(section(zz),theta,e)
+                        mesh.vert(p,scute_uv(u,t,clamp(amount+.032*sin(phase))),weight(p))
                         if row and col:
                             f=len(mesh.v)-1
                             mesh.face((f-8,f-1,f,f-7),'Scute')
+            rank+=1
             z+=step
         group('10 • Four hooked talons'+h)
         for i,(dx,reach,hook) in enumerate([(-24,-100,-7),(33,-140,8),(72,-81,26),(-22,90,-12)]):
@@ -406,17 +566,32 @@ def legs():
             pts=[(46*s,-1,1632),((47+dx*.26)*s,reach*.29,1667),
                  ((46+dx*.64)*s,reach*.69,1680 if i>=2 else 1696),
                  ((46+dx)*s,reach,1693 if i>=2 else 1709)]
-            tube(pts,lambda t:14-5*t,'Gold',weight,12,4)
-            for j in range(9):
-                t=(j+1)/10
-                p=interp(pts,t)
-                d=unit(sub(interp(pts,t+.04),interp(pts,t-.04)))
-                tube([add(p,mul(d,k)) for k in (-4,0,4)],lambda u:14-5*t+1.5*sin(pi*u),
-                     'Scute','Foot'+h,10,1)
+            def radius(t):return 13.6-5.6*t+1.42*cos(t*4*pi)+1.46*exp(-((t-.91)/.12)**2)
+            tube(pts,radius,'Digit',weight,16,8,guide=(0,0,1))
+            # Short shields across the dorsal surface leave a flexible sole.
+            plates=[9,12,10,8][i]
+            for j in range(plates):
+                for row in range(5):
+                    v=row/4
+                    for col in range(9):
+                        u=col/4-1
+                        t=clamp(.038+.935*(j+v*1.33-.36*u*u+.09*u*sin(j))/plates)
+                        p=interp(pts,t)
+                        d=unit(sub(interp(pts,t+.006),interp(pts,t-.006)))
+                        across=unit(cross((0,0,1),d))
+                        up=cross(across,d)
+                        angle=u*(1.57+.12*sin(j))+.12*sin(j*2.7)
+                        e=radius(t)+(.23+1.93*v+.59*sin(pi*v))*(1-.84*u**4)
+                        q=add(p,add(mul(across,e*sin(angle)),mul(up,e*cos(angle))))
+                        mesh.vert(q,scute_uv(u,v,.94-.06*cos(j*2.37)),weight(p))
+                        if row and col:
+                            f=len(mesh.v)-1
+                            mesh.face((f-10,f-1,f,f-9),'Scute')
             x,y,z=pts[-1]
-            bead(pts[-1],10,'Gold','Foot'+h,1.16,12)
-            tube([pts[-1],(x+hook*s*.5,y-13*r,z+5),(x+hook*s,y-31*r,z+21),
-                  (x+hook*s*1.13,y-32*r,1748),(x+hook*s*.77,y-14*r,1740)],lambda t:10*(1-t)**1.3+.18,'Claw','Foot'+h,12,4)
+            tube([interp(pts,.938),pts[-1],(x+hook*s*.52,y-15*r,z+6),
+                  (x+hook*s,y-29*r,z+20),(x+hook*s*1.13,y-34*r,1740),
+                  (x+hook*s*1.06,y-30*r,1747),(x+hook*s*.69,y-15*r,1740)],
+                 lambda t:.14+9.37*(1-t**1.36)**1.52,'Horn','Foot'+h,14,5,1.06,guide=(1,0,0))
         group('11 • Leg chains'+h)
         path=[(105*s,-48,696),(123*s,-65,823),(137*s,-68,1027),
               (146*s,-45,1204),(115*s,-23,1335),(61*s,18,1410)]
@@ -434,7 +609,7 @@ def wings():
               (452,s*113,1,27,29),(509,s*137,0,24,26),(552,s*157,0,25,27),(572,s*166,0,26,26),
               (589,s*175,0,18,17)],'Skin',arm,24,3)
         tube(loc([(157,1,547),(171,-1,574),(211,-6,621),(265,-9,685),(319,-12,732),
-                  (342,-8,772)]),lambda t:26+5*sin(pi*t)-12*t**5,'Ivory',arm,20,4)
+                  (342,-8,772)]),lambda t:24+4*sin(pi*t)-12*t**5,'Silver',arm,20,4)
         for j in range(4):
             for i in range(5):
                 a=(i-2)*.6
@@ -442,6 +617,16 @@ def wings():
                 x=104+(z-420)*.42
                 P=(x+26*sin(a),-27*cos(a),z)
                 quill(loc([P,add(P,(10,-3,32)),add(P,(24+6*sin(a),-2,63))]),10,'Ivory',arm,s*a,soft=True)
+        # A narrow row wraps over the leading edge between the cuff and wrist.
+        for j in range(9):
+            t=j/8
+            x=190+119*t
+            z=596+116*t
+            for side in (-1,1):
+                reach=59-9*t+7*cos(3.2*j)
+                quill(loc([(x+12,-8,z-14),(x+29,-8+10*side,z-1),
+                           (x+40,-8+24*side,z+18),(x+reach,-9+33*side,z+39+5*sin(j))]),
+                      12,'Ivory' if j%4 else 'Cloud',fan,s*side*.86,soft=True)
         group('13 • Axillary down'+h)
         for i in range(11):
             t=i/10
@@ -451,44 +636,47 @@ def wings():
         # Two staggered ranks. The outside feathers sit behind the wrist.
         for outer in (False,True):
             group(('15 • Vermilion outer primaries' if outer else '14 • Honey inner primaries')+h)
-            plumes=[(246,1138),(264,1178),(297,1241),(339,1358),(380,1342),(426,1453),(491,1416)] if outer else [
+            plumes=[(231,1127),(257,1190),(286,1228),(322,1358),(374,1319),(425,1453),(496,1416)] if outer else [
                     (154,883),(169,933),(179,967),(202,992),(216,1040),(230,1113),(247,1086)]
             for j,(end,z) in enumerate(plumes):
                 t=j/(len(plumes)-1)
                 x=246+71*t if outer else 165+97*t
                 y=10+37*(1-t) if outer else 59+24*(1-t)
-                r=29+9*sin(pi*t) if outer else 22
+                r=34+9*sin(pi*t) if outer else 23
                 start=699+41*t if outer else 650+74*t
                 quill(loc([(x,y,start),(mix(x,end,.32)+11,y+30,mix(start,z,.32)),
-                           (mix(x,end,.68)+6,y+48+27*t,mix(start,z,.69)),(end,y+70+52*t,z)]),
-                      r,'Sunset' if outer else 'Amber',fan,lambda u:s*(.26-.55*t+.15*sin(u*4)),True)
+                           (mix(x,end,.68)+13*sin(t*3.5),y+48+27*t+9*sin(j*2),mix(start,z,.69)),(end,y+70+52*t+11*cos(2.3*j),z)]),
+                      r,'Sunset' if outer else 'Amber',fan,lambda u:s*(.32-.58*t+.22*sin(u*4)+.13*sin(j*1.92+u)),True)
         group('16 • Secondary fan'+h)
-        for i in range(15):
-            t=i/14
+        for i in range(18):
+            t=i/17
             x=154+169*t
             z=611+105*t
-            xe=128+258*t
-            ze=851+142*t-46*sin(t*pi*1.43)+13*sin(i*2.3)
+            xe=124+262*t+4.3*cos(2.1*i)
+            ze=851+139*t-46*sin(t*pi*1.43)+16*sin(i*2.3)+11*cos(i*.74)
             quill(loc([(x,12,z),((xe+x)/2+4,-4,z+109),(xe,8+25*t,ze)]),
-                  18+6*t,'Cloud' if i<8 else 'Ivory',fan,s*(t-.4)*.6,False,True)
+                  16+7*t,'Cloud' if i%4!=1 else 'Ivory',fan,s*((t-.4)*.6+.17*sin(i*3.4)),False,True)
         for i in range(3):
             quill(loc([(299+11*i,6,706),(351,-5,780),(412-8*i,19,878+66*i)]),17,'Ivory',fan,-s*.4)
         # Dorsal and ventral coverts; the two sides use different rows and depth.
         for back in (False,True):
             group(('18 • Dorsal coverts' if back else '17 • Lesser and greater coverts')+h)
             sign=1 if back else -1
-            for j in range(4):
-                for i in range(15-j):
-                    t=i/(14-j)
+            for j in range(5):
+                count=[16,15,16,13,12][j]
+                for i in range(count):
+                    t=(i+.33*(j%2))/(count-.67)
+                    phase=i*2.39+j*1.17+back*.57
                     x=153+155*t
                     z=555+139*t
-                    depth=sign*(18+8*j)+(-2 if back else -7)
-                    if back:depth+=64-10*j
-                    xe=x+60*t-5*j+9*sin(i+j)-10*cos(3*t)
-                    ze=z+253-50*j-12*sin(t*pi)+15*sin(i*.77)+20*back
-                    quill(loc([(x,sign*18,z),(x+17*t,depth,z+54-11*j),
-                               (mix(x,xe,.65),depth+sign*(18 if back else 7),ze-42),(xe,depth,ze)]),
-                          15-j*1.42,'Ivory' if j or t>.71 else 'Cloud',fan,s*(t-.6)*.54,soft=True)
+                    depth=sign*(15+7*j+2.3*sin(phase))+(-2 if back else -9)
+                    if back:depth+=61-4*j
+                    xe=x+60*t-5*j+6*sin(phase)-15*cos(3*t)+6*sin(j*1.5)
+                    ze=z+264-44*j-28*sin(t*pi)+10*sin(i*.77+j)+13*back+9*cos(phase)
+                    quill(loc([(x,sign*18,z),(x+17*t+3*sin(phase),depth,z+55-9*j),
+                               (mix(x,xe,.65)+4*sin(phase),depth+sign*7,ze-32),(xe,depth+sign*(6+4*cos(phase)),ze)]),
+                          15.3-j*.89,'Cloud' if (i+j*2)%6==0 or (back and j==0) else 'Ivory',
+                          fan,s*((t-.6)*.57+.17*sin(phase)),soft=True)
         group('19 • Embroidered silk'+h)
         # A flared, diagonally cut cuff that surrounds the joint.
         k=len(mesh.v)

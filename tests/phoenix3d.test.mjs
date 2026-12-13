@@ -21,11 +21,18 @@ const position = name => scene.getObjectByName(name).getWorldPosition(new Vector
 
 test('the packed model loads with textured, weighted meshes and the gallery actions', () => {
   const textures = new Set();
+  const plumage = new Set(['Ivory', 'Cloud', 'Amber', 'Sunset', 'Train']);
   let blended = 0;
   scene.traverse(o => {
     if (!o.isMesh) return;
     assert.ok(o.isSkinnedMesh, o.name);
     if (o.material.map?.image?.width) textures.add(o.material.map);
+    if (o.material.normalMap?.image?.width) {
+      assert.ok(o.material.map?.image?.width, o.name);
+      assert.ok(o.geometry.attributes.uv && o.geometry.attributes.normal, o.name);
+      textures.add(o.material.normalMap);
+      plumage.delete(o.material.name);
+    }
     const { skinIndex: indices, skinWeight: weights } = o.geometry.attributes;
     for (let i = 0; i < weights.count; i++) {
       const sum = weights.getX(i) + weights.getY(i) + weights.getZ(i) + weights.getW(i);
@@ -35,6 +42,7 @@ test('the packed model loads with textured, weighted meshes and the gallery acti
     }
   });
   assert.ok(blended > 0);
+  assert.deepEqual([...plumage], [], 'all feather materials should have decoded normal maps');
   assert.equal(textures.size, manifest.images.length);
   for (const name of ['Poise', 'Idle', 'Walk', 'Wave', 'Spread']) {
     assert.ok(animations.some(a => a.name === name && a.duration > 0 && a.tracks.length));
