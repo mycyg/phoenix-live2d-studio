@@ -6,9 +6,10 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createTailFire } from './tailFire';
 import type { createTrace } from './pathTracing';
 
-export const phoenixAssetVersion = '421d40630aca';
+export const phoenixAssetVersion = 'ba82ca250e28';
 
 export const poses = ['Poise', 'Idle', 'Walk', 'Wave', 'Spread'] as const;
 export type Pose = typeof poses[number];
@@ -78,7 +79,7 @@ function lightRig(scene: Scene) {
     sky.intensity = preset.sky[2];
   }
   set('natural');
-  return { key, sky, set, dispose() {
+  return { key, sky, ground, set, dispose() {
     shadow.dispose();
     alphaMap.dispose();
     ground.geometry.dispose();
@@ -88,7 +89,7 @@ function lightRig(scene: Scene) {
 
 // Hair and some feather trims retain the painted lift from the art pass.
 const trimLift: Record<string, number> = {
-  Crown: .65, Silver: .61, SilkShade: .46, Porcelain: .34,
+  Crown: .61, Silver: .61, SilkShade: .46, Porcelain: .34,
 };
 
 function portraitMaterials(model: Object3D, key: DirectionalLight) {
@@ -187,6 +188,7 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean, onTra
 
   let disposed = false;
   let model: Object3D | undefined;
+  let fire: ReturnType<typeof createTailFire> | undefined;
   let mixer: AnimationMixer | undefined;
   let current: AnimationAction | undefined;
   const actions = new Map<Pose, AnimationAction>();
@@ -229,6 +231,7 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean, onTra
       const { createTrace } = await import('./pathTracing');
       if (disposed || !tracing || trace) return;
       trace = createTrace(renderer, scene, camera, rig.sky);
+      dirty = true;
       lightingChanged = shadowsChanged = false;
       onTrace(0);
     } catch (error) {
@@ -308,6 +311,7 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean, onTra
       return;
     }
     model = gltf.scene;
+    fire = createTailFire(model, camera);
     portraitMaterials(model, rig.key);
     mixer = new AnimationMixer(model);
     for (const name of poses) {
@@ -327,6 +331,8 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean, onTra
     play(pose);
     mixer.update(0);
     renderer.render(scene, camera);
+    fire.render(renderer, scene, rig.ground, 0, true);
+    dirty = false;
   }
 
   let last = performance.now();
@@ -356,8 +362,9 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean, onTra
         if (lightingChanged) trace.lights();
         if (shadowsChanged) trace.shadows();
         if (dirty) trace.updateCamera();
-        lightingChanged = shadowsChanged = dirty = false;
         const count = trace.sample();
+        fire?.render(renderer, scene, rig.ground, 0, dirty);
+        lightingChanged = shadowsChanged = dirty = false;
         if (count !== samples) onTrace(count);
         samples = count;
         return;
@@ -367,6 +374,7 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean, onTra
     }
     if ((!paused && !tracing) || dirty) {
       renderer.render(scene, camera);
+      fire?.render(renderer, scene, rig.ground, paused || tracing ? 0 : dt, true);
       dirty = false;
     }
   });
@@ -402,6 +410,7 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean, onTra
       resize.disconnect();
       orbit.dispose();
       trace?.dispose();
+      fire?.dispose();
       mixer?.stopAllAction();
       if (model) disposeModel(model);
       rig.dispose();
