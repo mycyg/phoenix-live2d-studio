@@ -53,11 +53,17 @@
 }
 .phoenix-view { position: relative; min-inline-size: 0; }
 .phoenix-view canvas {
+  position: relative;
   display: block;
   inline-size: 100%;
   block-size: 100%;
   cursor: grab;
   touch-action: none;
+}
+.phoenix-view .phoenix-wavefront {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 .phoenix-view canvas:active { cursor: grabbing; }
 .phoenix-view img {
@@ -80,10 +86,16 @@
 .phoenix-message progress { accent-color: var(--gilt); block-size: .4rem; }
 .phoenix-gallery footer { text-align: center; }
 #trace-state {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: .8rem;
   color: var(--gilt);
   font-size: .825rem;
   font-variant-numeric: tabular-nums;
 }
+/* A reflow on the first sample would resize the camera and restart accumulation. */
+.phoenix-samples { min-inline-size: 9em; }
 .phoenix-gallery footer p {
   font-size: .74rem;
   color: #d1c7bf;

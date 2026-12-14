@@ -1,5 +1,6 @@
 import type { Camera, HemisphereLight, Scene, WebGLRenderer } from 'three';
-import { DenoiseMaterial, GradientEquirectTexture, WebGLPathTracer } from 'three-gpu-pathtracer';
+import { DenoiseMaterial, WebGLPathTracer } from 'three-gpu-pathtracer';
+import { updateTraceSky } from './traceSky';
 
 const tracePreviewSamples = 16;
 
@@ -19,24 +20,6 @@ export function createTrace(renderer: WebGLRenderer, scene: Scene, camera: Camer
     renderer.debug.onShaderError = previousError;
     tracer?.dispose();
     denoise.dispose();
-  }
-
-  // The tracer ignores HemisphereLight. Supply its radiance via a small environment
-  // map and leave the raster scene's original lighting intact between samples.
-  function environment() {
-    const map = new GradientEquirectTexture(64);
-    map.exponent = 1;
-    map.topColor.copy(sky.color).multiplyScalar(sky.intensity / Math.PI);
-    map.bottomColor.copy(sky.groundColor).multiplyScalar(sky.intensity / Math.PI);
-    map.update();
-    const previous = scene.environment;
-    scene.environment = map;
-    try {
-      tracer.updateEnvironment();
-    } finally {
-      scene.environment = previous;
-      map.dispose();
-    }
   }
 
   function updateCamera() {
@@ -78,7 +61,7 @@ export function createTrace(renderer: WebGLRenderer, scene: Scene, camera: Camer
     };
     // setScene snapshots the current skinned vertices and builds the BVH once.
     tracer.setScene(scene, camera);
-    environment();
+    updateTraceSky(tracer, scene, sky);
     updateCamera();
     check();
   } catch (error) {
@@ -87,11 +70,12 @@ export function createTrace(renderer: WebGLRenderer, scene: Scene, camera: Camer
   }
 
   return {
+    backend: 'WebGL' as const,
     updateCamera,
     lights() {
       scene.updateMatrixWorld();
       tracer.updateLights();
-      environment();
+      updateTraceSky(tracer, scene, sky);
     },
     shadows() { tracer.updateMaterials(); },
     sample() {

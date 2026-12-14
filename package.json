@@ -17,7 +17,8 @@
     "react-dom": "^19.1.0",
     "three": "0.187.0",
     "three-gpu-pathtracer": "0.0.26",
-    "three-mesh-bvh": "0.9.15",
+    "three-mesh-bvh": "0.10.1",
+    "three-wavefront": "npm:three-gpu-pathtracer@0.0.31",
     "xatlas-web": "0.1.0"
   },
   "devDependencies": {

@@ -8,6 +8,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createTailFire } from './tailFire';
 import type { createTrace } from './pathTracing';
+import type { createWebGPUTrace } from './webgpuTrace';
 
 export const phoenixAssetVersion = 'a114c32e3570';
 
@@ -33,7 +34,8 @@ export const lighting = {
   },
 } as const;
 export type Lighting = keyof typeof lighting;
-export type TraceStatus = 'off' | 'loading' | 'unsupported' | 'failed' | number;
+type Trace = ReturnType<typeof createTrace> | Awaited<ReturnType<typeof createWebGPUTrace>>;
+export type TraceStatus = 'off' | 'unsupported' | 'failed' | { backend: Trace['backend']; samples: number | null };
 
 function lightRig(scene: Scene) {
   const key = new DirectionalLight();
@@ -199,43 +201,64 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean, onTra
   let targetWidth = width;
   let framing = false;
   let dirty = true;
-  let tracing = false;
-  let trace: ReturnType<typeof createTrace> | undefined;
+  let tracing: AbortController | undefined;
+  let trace: Trace | undefined;
   let samples = 0;
   let lightingChanged = false;
   let shadowsChanged = false;
-  function stopTrace(status: TraceStatus = 'off') {
-    tracing = false;
+
+  function clearTrace() {
+    tracing?.abort();
+    tracing = undefined;
     trace?.dispose();
     trace = undefined;
     samples = 0;
     dirty = true;
+  }
+  function stopTrace(status: TraceStatus = 'off') {
+    clearTrace();
     onTrace(status);
   }
-  function traceFailed(error: unknown) {
-    console.error('Phoenix path tracing', error);
+  function traceFailed(error: unknown, backend: Trace['backend']) {
+    console.warn('Phoenix path tracing · ' + backend, error);
+    if (backend === 'WebGPU') {
+      clearTrace();
+      void startTrace('WebGL');
+      return;
+    }
     stopTrace('failed');
     renderer.setRenderTarget(null);
     renderer.setScissorTest(false);
     renderer.autoClear = true;
   }
-  async function startTrace() {
-    if (tracing || !model) return;
-    if (!renderer.extensions.has('EXT_color_buffer_float') || !renderer.extensions.has('OES_texture_float_linear')) {
+  async function startTrace(backend: Trace['backend'] = 'gpu' in navigator ? 'WebGPU' : 'WebGL') {
+    if (tracing || !model || disposed) return;
+    if (backend === 'WebGL' &&
+        (!renderer.extensions.has('EXT_color_buffer_float') || !renderer.extensions.has('OES_texture_float_linear'))) {
       onTrace('unsupported');
       return;
     }
-    tracing = true;
-    onTrace('loading');
+    tracing = new AbortController();
+    const { signal } = tracing;
+    const fail = (error: unknown) => { if (!signal.aborted) traceFailed(error, backend); };
+    onTrace({ backend, samples: null });
     try {
-      const { createTrace } = await import('./pathTracing');
-      if (disposed || !tracing || trace) return;
-      trace = createTrace(renderer, scene, camera, rig.sky);
+      if (backend === 'WebGPU') {
+        const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
+        if (!await gpu?.requestAdapter()) throw new Error('WebGPU adapter unavailable');
+        const { createWebGPUTrace } = await import('./webgpuTrace');
+        if (signal.aborted) return;
+        trace = await createWebGPUTrace(renderer, scene, camera, rig.sky, signal, fail);
+      } else {
+        const { createTrace } = await import('./pathTracing');
+        if (signal.aborted) return;
+        trace = createTrace(renderer, scene, camera, rig.sky);
+      }
       dirty = true;
       lightingChanged = shadowsChanged = false;
-      onTrace(0);
+      onTrace({ backend, samples: 0 });
     } catch (error) {
-      if (!disposed && tracing) traceFailed(error);
+      fail(error);
     }
   }
   const aim = new Vector3();
@@ -358,18 +381,30 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean, onTra
     }
     orbit.update(dt);
     if (trace) {
+      const { backend } = trace;
       try {
         if (lightingChanged) trace.lights();
         if (shadowsChanged) trace.shadows();
         if (dirty) trace.updateCamera();
-        const count = trace.sample();
-        fire?.render(renderer, scene, rig.ground, 0, dirty);
+        const count = backend === 'WebGPU' && dirty ? 0 : trace.sample();
+        if (backend === 'WebGL') {
+          fire?.render(renderer, scene, rig.ground, 0, dirty);
+        } else if (!count && dirty) {
+          // Keep a responsive, frozen raster preview until the new view has samples.
+          renderer.render(scene, camera);
+          fire?.render(renderer, scene, rig.ground, 0, true);
+        } else if (count && !samples) {
+          // The GPU canvas now supplies the surfaces. Leave only the premultiplied
+          // flame on top, clipped by the frozen pose's WebGL depth texture.
+          renderer.clear();
+          fire?.render(renderer, scene, rig.ground, 0, false);
+        }
         lightingChanged = shadowsChanged = dirty = false;
-        if (count !== samples) onTrace(count);
+        if (count !== samples) onTrace({ backend, samples: count });
         samples = count;
         return;
       } catch (error) {
-        traceFailed(error);
+        traceFailed(error, backend);
       }
     }
     if ((!paused && !tracing) || dirty) {
@@ -389,7 +424,8 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean, onTra
       rig.key.castShadow = value;
       model?.traverse(object => {
         if (object instanceof Mesh && object.material instanceof MeshStandardMaterial) {
-          // WebGLPathTracer reads shadow visibility from the material.
+          // Wavefront packs shadow visibility per object, WebGL per material.
+          object.visibleToShadowRays = value;
           Object.assign(object.material, { castShadow: value });
         }
       });
@@ -409,7 +445,7 @@ export function createGallery(canvas: HTMLCanvasElement, reduced: boolean, onTra
       renderer.setAnimationLoop(null);
       resize.disconnect();
       orbit.dispose();
-      trace?.dispose();
+      clearTrace();
       fire?.dispose();
       mixer?.stopAllAction();
       if (model) disposeModel(model);

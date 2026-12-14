@@ -18,7 +18,7 @@ export default function PhoenixStage() {
   const [missingFrame, setMissingFrame] = useState(false);
   const [shadows, setShadows] = useState(true);
   const [trace, setTrace] = useState<TraceStatus>('off');
-  const tracing = trace === 'loading' || typeof trace === 'number';
+  const tracing = typeof trace === 'object';
   const reduced = useRef(matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [pose, setPose] = useState<Pose>('Poise');
   const [paused, setPaused] = useState(reduced.current);
@@ -83,10 +83,8 @@ export default function PhoenixStage() {
   }
   const pauseLabel = paused ? (zh ? '继续' : 'Play') : (zh ? '暂停' : 'Pause');
   const closeLabel = zh ? '面部特写' : 'Portrait';
-  const traceMessage = trace === 'loading' ? (zh ? '动作已定格，正在准备光追…' : 'Pose frozen · Preparing path tracer…')
-    : trace === 0 ? (zh ? '实时预览 · 正在累积光追采样' : 'Live preview · Accumulating path-trace samples')
-    : typeof trace === 'number' ? (zh ? `路径追踪 · 已采样 ${trace} 次` : `Path tracing · ${trace} spp`)
-    : trace === 'unsupported' ? (zh ? '设备不支持光追所需的浮点纹理，已保留实时渲染。' : 'Required floating-point textures unavailable. Using real-time rendering.')
+  const traceMessage = trace === 'unsupported'
+    ? (zh ? 'WebGPU 和 WebGL 光追均不可用，已保留实时渲染。' : 'WebGPU and WebGL path tracing unavailable. Using real-time rendering.')
     : trace === 'failed' ? (zh ? '光追加载或渲染失败，已切回实时渲染。' : 'Path tracing failed. Switched to real-time rendering.')
     : '';
   return (
@@ -147,8 +145,13 @@ export default function PhoenixStage() {
         <footer><p>{zh ? 'Blender Cycles 离线渲染 · 凌空' : 'Rendered offline in Blender Cycles · Soar'}</p></footer>
       ) : <footer>
         <div id="trace-state" aria-live={tracing ? 'off' : 'polite'}>
-          {traceMessage}
-          {tracing && (zh ? ' · 选择「实时」恢复动作控制' : ' · Select Real-time to restore motion controls')}
+          {tracing ? <>
+            <span>{trace.backend === 'WebGPU' ? 'WebGPU' : (zh ? 'WebGPU 不可用，已切换至 WebGL' : 'WebGPU unavailable · Using WebGL')} · {zh ? '路径追踪' : 'Path tracing'}</span>
+            <span className="phoenix-samples">{trace.samples === null ? (zh ? '正在准备…' : 'Preparing…')
+              : trace.samples === 0 ? (zh ? '定格预览，正在采样' : 'Frozen preview')
+              : zh ? `每像素 ${trace.samples} 次采样` : `${trace.samples} spp`}</span>
+            <span>{zh ? '选择「实时」恢复动作控制' : 'Select Real-time to restore motion controls'}</span>
+          </> : traceMessage}
         </div>
         <p id="view-gestures">{zh ? '拖动旋转 · 滚轮或双指缩放 · 右键或双指平移' :
           'Drag to orbit · Scroll or pinch to zoom · Right-drag or use two fingers to pan'}</p>
